@@ -59,7 +59,7 @@ flowchart TB
 | `onnx-genai` | 小型公共 facade;re-export 引擎、KV、metadata、ORT 与预处理 API |
 | `onnx-genai-cli` | 统一的 CLI 与交互式 REPL |
 | `onnx-genai-server` | 兼容 OpenAI 的 HTTP/SSE 服务器,含会话、指标与 admin/debug 路由 |
-| `onnx-genai-python` | 面向 Python 的 GenAI API |
+| `onnx-runtime-python` | 统一 `nxrt` Python API，生成入口为 `nxrt.genai` |
 | `onnx-genai-capi` | 面向 C 的 GenAI API |
 | `onnx-genai-router` | 路由/模型选择支持 |
 
@@ -72,7 +72,6 @@ flowchart TB
 | `onnx-genai-kv` | KV page、page table、prefix cache、fork/rewind、分层后备存储与遥测 |
 | `onnx-genai-metadata` | 推理 metadata 标准结构与校验 |
 | `onnx-genai-runtime-config` | 运行时配置模型 |
-| `onnx-genai-genai-config` | GenAI 配置兼容性 |
 | `onnx-genai-preprocess` | 图像/音频及模型声明的预处理 |
 | `onnx-genai-ort` | 生成引擎使用的 ONNX Runtime 集成 |
 
