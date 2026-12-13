@@ -403,6 +403,8 @@ crates/onnx-genai-engine/src/engine/native_session_snapshot.rs
 crates/onnx-genai-engine/src/engine/native_slot.rs
 crates/onnx-genai-engine/src/engine/owned_logits_tests.rs
 crates/onnx-genai-engine/src/engine/placement.rs
+crates/onnx-genai-engine/src/engine/prepared_audio.rs
+crates/onnx-genai-engine/src/engine/prepared_audio_workflow.rs
 crates/onnx-genai-engine/src/engine/prepared_dense_frontends_tests.rs
 crates/onnx-genai-engine/src/engine/prepared_gguf_lora_tests.rs
 crates/onnx-genai-engine/src/engine/prepared_gguf_packed_lora_tests.rs
@@ -543,6 +545,7 @@ crates/onnx-genai-engine/src/pipeline/speculative.rs
 crates/onnx-genai-engine/src/pipeline/state_file.rs
 crates/onnx-genai-engine/src/pipeline/state_file/tests.rs
 crates/onnx-genai-engine/src/pipeline/stream_control.rs
+crates/onnx-genai-engine/src/pipeline/streaming_audio.rs
 crates/onnx-genai-engine/src/pipeline/token_policy.rs
 crates/onnx-genai-engine/src/pipeline/tool_protocol.rs
 crates/onnx-genai-engine/src/pipeline/turn_transaction.rs
@@ -665,6 +668,7 @@ crates/onnx-genai-engine/tests/gemma4_e2b_head_dim_512_decode_lock.rs
 crates/onnx-genai-engine/tests/gguf_direct_memory_engine.rs
 crates/onnx-genai-engine/tests/gguf_graph_recipe.rs
 crates/onnx-genai-engine/tests/gguf_lora.rs
+crates/onnx-genai-engine/tests/gguf_realtime_native.rs
 crates/onnx-genai-engine/tests/glm4_9b_decode_lock.rs
 crates/onnx-genai-engine/tests/glm_tiny_baseline_perf.rs
 crates/onnx-genai-engine/tests/glm_tiny_full_attention_e2e.rs
@@ -999,11 +1003,14 @@ crates/onnx-genai-mobius/examples/inspect_gguf_headers.rs
 crates/onnx-genai-mobius/src/builder.rs
 crates/onnx-genai-mobius/src/component.rs
 crates/onnx-genai-mobius/src/gguf/arcee.rs
+crates/onnx-genai-mobius/src/gguf/audio_codec.rs
+crates/onnx-genai-mobius/src/gguf/causal_audio.rs
 crates/onnx-genai-mobius/src/gguf/clip.rs
 crates/onnx-genai-mobius/src/gguf/command_r.rs
 crates/onnx-genai-mobius/src/gguf/companion.rs
 crates/onnx-genai-mobius/src/gguf/deci.rs
 crates/onnx-genai-mobius/src/gguf/dense.rs
+crates/onnx-genai-mobius/src/gguf/depthformer.rs
 crates/onnx-genai-mobius/src/gguf/exaone.rs
 crates/onnx-genai-mobius/src/gguf/gemma2.rs
 crates/onnx-genai-mobius/src/gguf/gemma2_companion.rs
@@ -1016,11 +1023,13 @@ crates/onnx-genai-mobius/src/gguf/lfm3.rs
 crates/onnx-genai-mobius/src/gguf/linear_rope.rs
 crates/onnx-genai-mobius/src/gguf/minicpm.rs
 crates/onnx-genai-mobius/src/gguf/minicpm5_moe.rs
+crates/onnx-genai-mobius/src/gguf/mmproj.rs
 crates/onnx-genai-mobius/src/gguf/mod.rs
 crates/onnx-genai-mobius/src/gguf/mpt.rs
 crates/onnx-genai-mobius/src/gguf/olmo.rs
 crates/onnx-genai-mobius/src/gguf/olmo2.rs
 crates/onnx-genai-mobius/src/gguf/olmoe.rs
+crates/onnx-genai-mobius/src/gguf/omni.rs
 crates/onnx-genai-mobius/src/gguf/orion.rs
 crates/onnx-genai-mobius/src/gguf/phi2.rs
 crates/onnx-genai-mobius/src/gguf/phi3.rs
@@ -1046,10 +1055,14 @@ crates/onnx-genai-mobius/src/graph_recipe/recipes/llama-dense.textproto.jinja
 crates/onnx-genai-mobius/src/io.rs
 crates/onnx-genai-mobius/src/lib.rs
 crates/onnx-genai-mobius/src/metadata.rs
+crates/onnx-genai-mobius/src/models/audio_codec.rs
+crates/onnx-genai-mobius/src/models/causal_audio.rs
+crates/onnx-genai-mobius/src/models/causal_stack.rs
 crates/onnx-genai-mobius/src/models/clip.rs
 crates/onnx-genai-mobius/src/models/decoder.rs
 crates/onnx-genai-mobius/src/models/dense.rs
 crates/onnx-genai-mobius/src/models/dense/position_history_tests.rs
+crates/onnx-genai-mobius/src/models/depthformer.rs
 crates/onnx-genai-mobius/src/models/embedding.rs
 crates/onnx-genai-mobius/src/models/hybrid.rs
 crates/onnx-genai-mobius/src/models/hybrid_causal.rs
@@ -1082,6 +1095,7 @@ crates/onnx-genai-mobius/src/nn/stream_residual.rs
 crates/onnx-genai-mobius/tests/ai_ggml_checkpoint.rs
 crates/onnx-genai-mobius/tests/arcee_native.rs
 crates/onnx-genai-mobius/tests/attention_window_native.rs
+crates/onnx-genai-mobius/tests/causal_audio_native.rs
 crates/onnx-genai-mobius/tests/clip_mlp_native.rs
 crates/onnx-genai-mobius/tests/command_r_native.rs
 crates/onnx-genai-mobius/tests/compression_groups_native.rs
@@ -1219,6 +1233,7 @@ crates/onnx-genai-mobius/tests/support/gptneox_fixture.rs
 crates/onnx-genai-mobius/tests/support/internlm2_source.rs
 crates/onnx-genai-mobius/tests/support/jais2_source.rs
 crates/onnx-genai-mobius/tests/support/mpt_source.rs
+crates/onnx-genai-mobius/tests/support/native_projection_inventory.rs
 crates/onnx-genai-mobius/tests/support/normalization_clip_native.rs
 crates/onnx-genai-mobius/tests/support/olmo1_source.rs
 crates/onnx-genai-mobius/tests/support/olmo2_source.rs
@@ -1867,6 +1882,7 @@ crates/onnx-genai-preprocess/src/audio.rs
 crates/onnx-genai-preprocess/src/audio/audio_format.rs
 crates/onnx-genai-preprocess/src/audio/opus.rs
 crates/onnx-genai-preprocess/src/audio/program.rs
+crates/onnx-genai-preprocess/src/audio/streaming.rs
 crates/onnx-genai-preprocess/src/batching.rs
 crates/onnx-genai-preprocess/src/image.rs
 crates/onnx-genai-preprocess/src/image/config.rs
@@ -2124,6 +2140,7 @@ crates/onnx-genai-server/src/model_management.rs
 crates/onnx-genai-server/src/model_management/paired_hub_http_tests.rs
 crates/onnx-genai-server/src/model_preset.rs
 crates/onnx-genai-server/src/models_config.rs
+crates/onnx-genai-server/src/mp4_mux.rs
 crates/onnx-genai-server/src/multimodal.rs
 crates/onnx-genai-server/src/output_defaults.rs
 crates/onnx-genai-server/src/ping.rs
@@ -2159,6 +2176,7 @@ crates/onnx-genai-server/src/routes/speech.rs
 crates/onnx-genai-server/src/routes/speech_request.rs
 crates/onnx-genai-server/src/routes/speech_sampling.rs
 crates/onnx-genai-server/src/routes/transports.rs
+crates/onnx-genai-server/src/routes/world.rs
 crates/onnx-genai-server/src/runtime_args.rs
 crates/onnx-genai-server/src/session.rs
 crates/onnx-genai-server/src/shutdown.rs
@@ -2183,9 +2201,11 @@ crates/onnx-genai-server/src/timings.rs
 crates/onnx-genai-server/src/tool_protocol.rs
 crates/onnx-genai-server/src/tool_protocol/function_key.rs
 crates/onnx-genai-server/src/types.rs
+crates/onnx-genai-server/src/video_jobs.rs
 crates/onnx-genai-server/src/webui.rs
 crates/onnx-genai-server/src/worker.rs
 crates/onnx-genai-server/src/worker_backing.rs
+crates/onnx-genai-server/src/world_model.rs
 crates/onnx-genai-server/tests/alternate_lifecycle.rs
 crates/onnx-genai-server/tests/asr_prompt_layout_http.rs
 crates/onnx-genai-server/tests/audio_codec_http.rs
@@ -2202,6 +2222,7 @@ crates/onnx-genai-server/tests/hosted_token_policy_http.rs
 crates/onnx-genai-server/tests/http.rs
 crates/onnx-genai-server/tests/image_batch_http.rs
 crates/onnx-genai-server/tests/infill_lifecycle.rs
+crates/onnx-genai-server/tests/lfm3_omni_realtime.rs
 crates/onnx-genai-server/tests/literal_replace_http.rs
 crates/onnx-genai-server/tests/llama_aliases.rs
 crates/onnx-genai-server/tests/lora_container_http.rs
@@ -2219,6 +2240,7 @@ crates/onnx-genai-server/tests/shared_generation_decision_http.rs
 crates/onnx-genai-server/tests/sparse_probability_http.rs
 crates/onnx-genai-server/tests/support/tool_fixture.rs
 crates/onnx-genai-server/tests/tool_result_http.rs
+crates/onnx-genai-server/tests/world_model_routes.rs
 crates/onnx-genai-server/vendor/llama-chat/LICENSE
 crates/onnx-genai-server/vendor/llama-chat/PROVENANCE.json
 crates/onnx-genai-server/vendor/llama-chat/SHA256SUMS.json
@@ -2900,6 +2922,7 @@ crates/onnx-runtime-ep-api/src/abi/memory_info.rs
 crates/onnx-runtime-ep-api/src/abi/mod.rs
 crates/onnx-runtime-ep-api/src/abi/model_function.rs
 crates/onnx-runtime-ep-api/src/abi/native_arena.rs
+crates/onnx-runtime-ep-api/src/abi/native_spec.rs
 crates/onnx-runtime-ep-api/src/abi/output_allocation.rs
 crates/onnx-runtime-ep-api/src/abi/resources.rs
 crates/onnx-runtime-ep-api/src/abi/runtime.rs
@@ -3134,6 +3157,8 @@ crates/onnx-runtime-ep-cpu/src/kernels/affine_bank.rs
 crates/onnx-runtime-ep-cpu/src/kernels/affine_bank/tests.rs
 crates/onnx-runtime-ep-cpu/src/kernels/affine_grid.rs
 crates/onnx-runtime-ep-cpu/src/kernels/attention.rs
+crates/onnx-runtime-ep-cpu/src/kernels/attention/storage.rs
+crates/onnx-runtime-ep-cpu/src/kernels/attention/storage_tests.rs
 crates/onnx-runtime-ep-cpu/src/kernels/batch_normalization.rs
 crates/onnx-runtime-ep-cpu/src/kernels/batch_normalization/tests.rs
 crates/onnx-runtime-ep-cpu/src/kernels/bit_cast.rs
@@ -3141,7 +3166,9 @@ crates/onnx-runtime-ep-cpu/src/kernels/bit_packing.rs
 crates/onnx-runtime-ep-cpu/src/kernels/bitshift.rs
 crates/onnx-runtime-ep-cpu/src/kernels/bitwise.rs
 crates/onnx-runtime-ep-cpu/src/kernels/block_dequant.rs
+crates/onnx-runtime-ep-cpu/src/kernels/block_quantized_fused.rs
 crates/onnx-runtime-ep-cpu/src/kernels/block_quantized_matmul.rs
+crates/onnx-runtime-ep-cpu/src/kernels/block_quantized_matmul/fused_fp32.rs
 crates/onnx-runtime-ep-cpu/src/kernels/block_quantized_matmul/output_workspace_tests.rs
 crates/onnx-runtime-ep-cpu/src/kernels/block_quantized_matmul/packed_dot_contract.rs
 crates/onnx-runtime-ep-cpu/src/kernels/block_quantized_matmul/q8_execution_tests.rs
@@ -3267,12 +3294,15 @@ crates/onnx-runtime-ep-cpu/src/kernels/negative_log_likelihood_loss.rs
 crates/onnx-runtime-ep-cpu/src/kernels/norm_ops.rs
 crates/onnx-runtime-ep-cpu/src/kernels/onehot.rs
 crates/onnx-runtime-ep-cpu/src/kernels/packed_bank.rs
+crates/onnx-runtime-ep-cpu/src/kernels/packed_bank/avx2.rs
 crates/onnx-runtime-ep-cpu/src/kernels/packed_bank/neon.rs
 crates/onnx-runtime-ep-cpu/src/kernels/packed_bytes.rs
 crates/onnx-runtime-ep-cpu/src/kernels/packed_matmul.rs
 crates/onnx-runtime-ep-cpu/src/kernels/packed_multi_head_attention.rs
 crates/onnx-runtime-ep-cpu/src/kernels/packed_projection.rs
 crates/onnx-runtime-ep-cpu/src/kernels/packed_projection/loop_order_study.rs
+crates/onnx-runtime-ep-cpu/src/kernels/packed_projection/q8_0_avx2.rs
+crates/onnx-runtime-ep-cpu/src/kernels/packed_projection/q8_k.rs
 crates/onnx-runtime-ep-cpu/src/kernels/packed_projection/tests.rs
 crates/onnx-runtime-ep-cpu/src/kernels/packed_varlen_attention.rs
 crates/onnx-runtime-ep-cpu/src/kernels/pad.rs
@@ -3316,6 +3346,7 @@ crates/onnx-runtime-ep-cpu/src/kernels/routed_moe/tests.rs
 crates/onnx-runtime-ep-cpu/src/kernels/routed_moe/tiles.rs
 crates/onnx-runtime-ep-cpu/src/kernels/routing_workspace.rs
 crates/onnx-runtime-ep-cpu/src/kernels/sdpa.rs
+crates/onnx-runtime-ep-cpu/src/kernels/sdpa/storage.rs
 crates/onnx-runtime-ep-cpu/src/kernels/selection.rs
 crates/onnx-runtime-ep-cpu/src/kernels/sequence.rs
 crates/onnx-runtime-ep-cpu/src/kernels/shape.rs
@@ -3362,11 +3393,13 @@ crates/onnx-runtime-ep-cpu/src/kernels/x86_sgemm/quant_workspace_tests.rs
 crates/onnx-runtime-ep-cpu/src/kernels/x86_sgemm/strip_grid.rs
 crates/onnx-runtime-ep-cpu/src/lib.rs
 crates/onnx-runtime-ep-cpu/src/optimizer.rs
+crates/onnx-runtime-ep-cpu/src/packed_fp32_fusion.rs
 crates/onnx-runtime-ep-cpu/src/persistent_pool_width.rs
 crates/onnx-runtime-ep-cpu/src/provider.rs
 crates/onnx-runtime-ep-cpu/src/provider/partition_tests.rs
 crates/onnx-runtime-ep-cpu/src/resources.rs
 crates/onnx-runtime-ep-cpu/src/scoped_scratch.rs
+crates/onnx-runtime-ep-cpu/src/storage_attention_fusion.rs
 crates/onnx-runtime-ep-cpu/src/strided.rs
 crates/onnx-runtime-ep-cpu/src/task_runtime/atomic_wait.rs
 crates/onnx-runtime-ep-cpu/src/task_runtime/mod.rs
@@ -3811,6 +3844,7 @@ crates/onnx-runtime-ep-drift-plugin/src/drift/builder.rs
 crates/onnx-runtime-ep-drift-plugin/src/drift/graph.rs
 crates/onnx-runtime-ep-drift-plugin/src/drift/mod.rs
 crates/onnx-runtime-ep-drift-plugin/src/drift/packed_rhs_matmul.rs
+crates/onnx-runtime-ep-drift-plugin/src/drift/prologue_fusion.rs
 crates/onnx-runtime-ep-drift-plugin/src/drift/rank_lookup.rs
 crates/onnx-runtime-ep-drift-plugin/src/drift/rotary_layout.rs
 crates/onnx-runtime-ep-drift-plugin/src/drift/row_binding.rs
@@ -3902,6 +3936,7 @@ crates/onnx-runtime-ep-drift-plugin/src/operators/reverse_sequence.rs
 crates/onnx-runtime-ep-drift-plugin/src/operators/roi_align.rs
 crates/onnx-runtime-ep-drift-plugin/src/operators/rotary.rs
 crates/onnx-runtime-ep-drift-plugin/src/operators/runtime_geometry.rs
+crates/onnx-runtime-ep-drift-plugin/src/operators/sample_logits.rs
 crates/onnx-runtime-ep-drift-plugin/src/operators/sampler.rs
 crates/onnx-runtime-ep-drift-plugin/src/operators/scatter.rs
 crates/onnx-runtime-ep-drift-plugin/src/operators/select.rs
@@ -3967,6 +4002,7 @@ crates/onnx-runtime-ep-drift-plugin/tests/ggml_projection.rs
 crates/onnx-runtime-ep-drift-plugin/tests/rust_lowering.rs
 crates/onnx-runtime-ep-drift-plugin/tests/strict_session.rs
 crates/onnx-runtime-ep-drift-plugin/tests/trilu_dtypes.rs
+crates/onnx-runtime-ep-drift-plugin/tests/world_model_ops.rs
 crates/onnx-runtime-ep-nxrt-abi/Cargo.toml
 crates/onnx-runtime-ep-nxrt-abi/src/lib.rs
 crates/onnx-runtime-ep-nxrt-abi/src/status.rs
@@ -4808,6 +4844,7 @@ crates/onnx-runtime-ir/src/roi_align.rs
 crates/onnx-runtime-ir/src/routed_moe.rs
 crates/onnx-runtime-ir/src/routed_moe/expert_body.rs
 crates/onnx-runtime-ir/src/routed_moe/softmax_first.rs
+crates/onnx-runtime-ir/src/sample_logits.rs
 crates/onnx-runtime-ir/src/scan_inline.rs
 crates/onnx-runtime-ir/src/scan_inline/tests.rs
 crates/onnx-runtime-ir/src/scatter.rs
@@ -4816,6 +4853,7 @@ crates/onnx-runtime-ir/src/space_depth.rs
 crates/onnx-runtime-ir/src/split.rs
 crates/onnx-runtime-ir/src/squeeze.rs
 crates/onnx-runtime-ir/src/standard_math.rs
+crates/onnx-runtime-ir/src/storage_attention.rs
 crates/onnx-runtime-ir/src/svm_classifier.rs
 crates/onnx-runtime-ir/src/svm_regressor.rs
 crates/onnx-runtime-ir/src/tensor.rs
@@ -5244,6 +5282,7 @@ crates/onnx-runtime-shape-inference/src/handlers/roi_align.rs
 crates/onnx-runtime-shape-inference/src/handlers/selection.rs
 crates/onnx-runtime-shape-inference/src/handlers/sequence.rs
 crates/onnx-runtime-shape-inference/src/handlers/signal.rs
+crates/onnx-runtime-shape-inference/src/handlers/storage_attention.rs
 crates/onnx-runtime-shape-inference/src/handlers/text.rs
 crates/onnx-runtime-shape-inference/src/infer.rs
 crates/onnx-runtime-shape-inference/src/lib.rs
@@ -9689,6 +9728,9 @@ examples/profiles/qwen2.5-0.5b-native-mlx.json
 examples/profiles/qwen2.5-0.5b-native-mlx.txt
 examples/profiles/qwen2.5-0.5b-native.json
 examples/profiles/qwen2.5-0.5b-native.txt
+examples/realtime/README.md
+examples/realtime/index.html
+examples/realtime/test_demo.py
 examples/traces/README.md
 examples/traces/onnx-genai-cuda-decode.perfetto.json
 examples/traces/onnx-genai-cuda-device-argmax.perfetto.json
@@ -9696,6 +9738,9 @@ examples/traces/qwen2.5-0.5b-native-cpu.perfetto.json
 examples/traces/qwen2.5-0.5b-native-mlx.perfetto.json
 examples/traces/qwen2.5-0.5b-ort-cpu.perfetto.json
 examples/traces/qwen2.5-0.5b-ort-mlx.perfetto.json
+examples/world-model/README.md
+examples/world-model/index.html
+examples/world-model/test_demo.py
 feature_gate_exemptions.toml
 python/nxrt-ep-cpu/README.md
 python/nxrt-ep-cpu/check_wheel.py
