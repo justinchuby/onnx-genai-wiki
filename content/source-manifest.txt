@@ -25,6 +25,7 @@
 .github/skills/cuda-perf-measurement/SKILL.md
 .github/skills/design-discipline/SKILL.md
 .github/skills/measurement-discipline/SKILL.md
+.github/skills/onnx-ir-rewriter/SKILL.md
 .github/skills/session-recovery/SKILL.md
 .github/skills/test-discipline/SKILL.md
 .github/tests/native_code_callback.c
@@ -450,6 +451,7 @@ crates/onnx-genai-engine/src/native_decode/backend.rs
 crates/onnx-genai-engine/src/native_decode/cpu.rs
 crates/onnx-genai-engine/src/native_decode/csa.rs
 crates/onnx-genai-engine/src/native_decode/cuda.rs
+crates/onnx-genai-engine/src/native_decode/cuda_policy.rs
 crates/onnx-genai-engine/src/native_decode/engine_controlflow_snapshot_tests.rs
 crates/onnx-genai-engine/src/native_decode/external_kv.rs
 crates/onnx-genai-engine/src/native_decode/fixed_capacity_import.rs
@@ -470,6 +472,7 @@ crates/onnx-genai-engine/src/native_decode/owned_payload_tests.rs
 crates/onnx-genai-engine/src/native_decode/paged_gqa.rs
 crates/onnx-genai-engine/src/native_decode/parameter_bindings.rs
 crates/onnx-genai-engine/src/native_decode/past_state.rs
+crates/onnx-genai-engine/src/native_decode/plugin_integration_tests.rs
 crates/onnx-genai-engine/src/native_decode/prefix_window.rs
 crates/onnx-genai-engine/src/native_decode/request_bindings.rs
 crates/onnx-genai-engine/src/native_decode/resident.rs
@@ -858,6 +861,7 @@ crates/onnx-genai-metadata/src/tool_protocol/canonical_xml.rs
 crates/onnx-genai-metadata/src/tool_protocol/channel_xml.rs
 crates/onnx-genai-metadata/src/tool_protocol/fragments.rs
 crates/onnx-genai-metadata/src/tool_protocol/function_key.rs
+crates/onnx-genai-metadata/src/tool_protocol/tagged_function_xml.rs
 crates/onnx-genai-metadata/src/transcription.rs
 crates/onnx-genai-metadata/src/validation.rs
 crates/onnx-genai-metadata/src/version.rs
@@ -3818,6 +3822,8 @@ crates/onnx-runtime-ep-cuda/tests/weight_offload_churn_gpu.rs
 crates/onnx-runtime-ep-cuda/tests/weight_offload_gpu.rs
 crates/onnx-runtime-ep-drift-plugin/Cargo.toml
 crates/onnx-runtime-ep-drift-plugin/README.md
+crates/onnx-runtime-ep-drift-plugin/benches/drift_decoder/shared_cache.rs
+crates/onnx-runtime-ep-drift-plugin/benches/ml_drift_decoder.rs
 crates/onnx-runtime-ep-drift-plugin/build.rs
 crates/onnx-runtime-ep-drift-plugin/examples/expert_projection_probe.rs
 crates/onnx-runtime-ep-drift-plugin/native/BUILD
@@ -3846,6 +3852,7 @@ crates/onnx-runtime-ep-drift-plugin/src/drift/mod.rs
 crates/onnx-runtime-ep-drift-plugin/src/drift/packed_rhs_matmul.rs
 crates/onnx-runtime-ep-drift-plugin/src/drift/prologue_fusion.rs
 crates/onnx-runtime-ep-drift-plugin/src/drift/rank_lookup.rs
+crates/onnx-runtime-ep-drift-plugin/src/drift/rewrite.rs
 crates/onnx-runtime-ep-drift-plugin/src/drift/rotary_layout.rs
 crates/onnx-runtime-ep-drift-plugin/src/drift/row_binding.rs
 crates/onnx-runtime-ep-drift-plugin/src/drift/session_graph.rs
@@ -5068,9 +5075,7 @@ crates/onnx-runtime-quantization/src/lib.rs
 crates/onnx-runtime-quantization/src/q8_0.rs
 crates/onnx-runtime-session/Cargo.toml
 crates/onnx-runtime-session/benches/README.md
-crates/onnx-runtime-session/benches/drift_decoder/shared_cache.rs
 crates/onnx-runtime-session/benches/expert_cost_calibration.rs
-crates/onnx-runtime-session/benches/ml_drift_decoder.rs
 crates/onnx-runtime-session/benches/workspace_loan.rs
 crates/onnx-runtime-session/benches/workspace_loan/qmoe_transient.rs
 crates/onnx-runtime-session/examples/conformance_runner.rs
