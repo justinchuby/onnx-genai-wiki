@@ -10,7 +10,7 @@ tags:
 status: maintained
 lang: zh-CN
 created: 2026-08-17
-updated: 2026-08-19
+updated: 2026-12-16
 ---
 
 # CPU Execution Provider
@@ -29,9 +29,14 @@ ONNX node
   ↓ registry + shape/dtype checks
 CPU kernel
   ├── portable Generic/reference path
-  ├── built-in x86 SIMD path when available
-  └── MLAS-backed paths for selected operations/features
+  ├── built-in SIMD paths (x86 AVX2/AVX-512 & AArch64 NEON/dot/i8mm)
+  └── Apple Accelerate GEMM/GEMV path on macOS when available
 ```
+
+`onnx-runtime-ep-cpu` 已完全移除历史上的 `mlas-sys` / vendored MLAS 依赖（并由
+crate 单测硬性约束不允许重新引入），数值与矩阵计算路径均由仓库自研的
+Rust/SIMD 微核与平台原生数学库提供（另有极少数非数值算子如 `RegexFullMatch`
+通过 `build.rs` 静态链接内置 C++ RE2）。
 
 即便存在优化路径,可移植路径依然重要:
 
@@ -54,6 +59,10 @@ CPU EP 包含:
 - 分块/寄存器分片(register-tiled)的 GEMM 与 SIMD 后端;
 - 量化 matmul 与 MoE kernel;
 - attention、normalization、索引与数据搬移 kernel;
+- 全量超越激活、归约与归一化 SIMD 微核（按算子与布局选择快速路径）：
+  - `simd_activations` / `simd_activations_neon` 在 x86_64 AVX2+FMA 与 AArch64 NEON 上均覆盖 `erf`、`erf_gelu`、`erf_gelu_bias`、`tanh`、`tanh_gelu`、`tanh_gelu_bias`（`FastGelu`）、`sigmoid`、`exp`、`quick_gelu`、`log`、`mish`、`selu`、`elu`、`celu`；其中经 `prepare_mapped_reading` 的一元激活在连续 16-bit 输出上支持 L1 分块融合窄化（x86 `Float16` 另需 F16C），而 `BiasGelu`/带偏置 `FastGelu` 的 16-bit 输出走按行广播暂存路径；
+  - `softmax` / `softmax_neon` 与 `log_softmax` 共享 `exp4`/`exp8` 多项式，其中 `LogSoftmax` 的连续 AVX2/NEON 行在 256 元素块内以 `f32` 累加再折入 `f64`（标量行与 `inner != 1` 保持 `f32`）、省去中间 `dst` 写回，并在多行 workspace 上支持 `inner == 1` 并行；
+  - `layernorm`、`norm_ops`（`GroupNormalization`/`InstanceNormalization` 覆盖 AVX-512F/AVX2/NEON，`PRelu` 标量斜率覆盖 AVX2/NEON）与统一的连续块 `[outer, red, inner]` 浮点归约引擎（`reduce.rs` + `reduce_ops.rs` 覆盖 `ReduceMean` 与全部 9 个 `Reduce*` 算子）按算子组合 SIMD、`task_runtime` 多线程与数值保护（如 `Sum`/`Mean`/`LogSum` 的 `f64` 溢出恢复、`inner == 1` 的 `f64`-lane `Prod` 以及 `inner > 1` 的栈分块 `f64` `LogSumExp`）；
 - EP 专属的融合/优化 pass;
 - host 并行、decode 亲和性与 NUMA 感知支持;
 - 权重卸载(offload)放置与 host-cache 机制。
@@ -88,6 +97,32 @@ CPU 性能可能会使用:
 > 如果它的存活超过一次 kernel 调用,并且随权重或线程数增长,那么它必须在分配
 > 之前声明、按实际占用记账,并在被拒绝时有正确的回退。
 
+## 未初始化输出与直写健全性契约
+
+`HostAllocator` 与 ORT 分配的输出缓冲区默认**未初始化**。CPU EP 所有直接写入
+输出张量的快速路径（elementwise、activations、normalization、RoPE、softmax、
+reduction、pooling、GEMM、MatMul、MatMulNBits、QLinearMatMul、Attention、
+LinearAttention、CausalConv 与 PackedGroupedMatMul）共同遵守核心不变量——
+**绝不在未初始化内存上构造 `&mut [T]`**，具体按路径采用三种机制实现：
+
+1. **类型化未初始化直写**：elementwise、activations、normalization、RoPE、softmax、
+   reduction、GEMM、QLinearMatMul、CausalConv、LinearAttention 等路径直接写入
+   `&mut [MaybeUninit<T>]` 或通过原始指针 `copy_nonoverlapping` 写入；
+2. **延迟初始化提交槽（`OutputSlot`）**：`MatMul`、`FusedMatMulBias`、`FusedGemm`
+   与 `MatMulNBits` 通过 `matmul::operation::OutputSlot` 将 `DirectUninit` 零初始化
+   延迟到全部可失败校验（操作数校验、Host 内存准入、`g_idx` 边界检查）成功之后，
+   保证出错时不污染调用方输出；`PackedGroupedMatMul` 同样在路由校验全部完成后才通过
+   原始指针零初始化直写目标；
+3. **前置校验、保守别名与多输出隔离**：进入直写前先完成 `validate()`、非空/对齐与
+   溢出安全字节区间检查；对可能带负步幅或填充步幅的输入，使用保守包围区间检查
+   `view_may_overlap_output` 决定是否退回 staging，对多输出算子（如 `CausalConvWithState`
+   的 `output` 与 `present_state`）额外检查输出间不重叠。
+
+这些直写路径配套有针对性 Miri 回归测试，在本地均通过 Stacked Borrows 与 Tree Borrows
+检查（CI 工作流 `miri.yml` 运行 workspace Miri 套件并在 `task_runtime` 嵌套测试上
+显式启用 `-Zmiri-tree-borrows`）；跨平台 SIMD/内联汇编与平台加速库（Accelerate/BNNS）
+通过 `not(miri)` 门控，使同一套内存契约可在 Miri 中直接验证。
+
 ## 正确性与性能门槛
 
 一次优化应当保持:
@@ -113,5 +148,6 @@ ORT CPU EP 或另一个强基线。
 ## 相关笔记
 
 - [[execution/Execution Provider Contract]]
+- [[architecture/Quantization and Packed Formats]]
 - [[performance/Performance Engineering Playbook]]
 - [[memory/Memory Management for Beginners]]

@@ -1026,6 +1026,7 @@ crates/onnx-genai-mobius/src/gguf/clip.rs
 crates/onnx-genai-mobius/src/gguf/command_r.rs
 crates/onnx-genai-mobius/src/gguf/companion.rs
 crates/onnx-genai-mobius/src/gguf/deci.rs
+crates/onnx-genai-mobius/src/gguf/deepseek2.rs
 crates/onnx-genai-mobius/src/gguf/dense.rs
 crates/onnx-genai-mobius/src/gguf/depthformer.rs
 crates/onnx-genai-mobius/src/gguf/dflash.rs
@@ -1044,12 +1045,16 @@ crates/onnx-genai-mobius/src/gguf/minicpm.rs
 crates/onnx-genai-mobius/src/gguf/minicpm5_moe.rs
 crates/onnx-genai-mobius/src/gguf/mmproj.rs
 crates/onnx-genai-mobius/src/gguf/mod.rs
+crates/onnx-genai-mobius/src/gguf/modern_dense.rs
+crates/onnx-genai-mobius/src/gguf/modern_hybrid.rs
+crates/onnx-genai-mobius/src/gguf/modern_moe.rs
 crates/onnx-genai-mobius/src/gguf/mpt.rs
 crates/onnx-genai-mobius/src/gguf/olmo.rs
 crates/onnx-genai-mobius/src/gguf/olmo2.rs
 crates/onnx-genai-mobius/src/gguf/olmoe.rs
 crates/onnx-genai-mobius/src/gguf/omni.rs
 crates/onnx-genai-mobius/src/gguf/orion.rs
+crates/onnx-genai-mobius/src/gguf/package_functions.rs
 crates/onnx-genai-mobius/src/gguf/phi2.rs
 crates/onnx-genai-mobius/src/gguf/phi3.rs
 crates/onnx-genai-mobius/src/gguf/projection.rs
@@ -1104,6 +1109,7 @@ crates/onnx-genai-mobius/src/nn/head_layer_norm.rs
 crates/onnx-genai-mobius/src/nn/indexed_sparse_attention.rs
 crates/onnx-genai-mobius/src/nn/learned_position.rs
 crates/onnx-genai-mobius/src/nn/linear_distance_bias.rs
+crates/onnx-genai-mobius/src/nn/mamba2.rs
 crates/onnx-genai-mobius/src/nn/ngram.rs
 crates/onnx-genai-mobius/src/nn/pooled_key_indexer.rs
 crates/onnx-genai-mobius/src/nn/projection.rs
@@ -1208,6 +1214,7 @@ crates/onnx-genai-mobius/tests/iq4nl_ngram_selected_native.rs
 crates/onnx-genai-mobius/tests/jais2_native.rs
 crates/onnx-genai-mobius/tests/lfm3_native.rs
 crates/onnx-genai-mobius/tests/minicpm5_moe_native.rs
+crates/onnx-genai-mobius/tests/modern_gguf_architectures.rs
 crates/onnx-genai-mobius/tests/mpt_native.rs
 crates/onnx-genai-mobius/tests/ngram_lookup_native.rs
 crates/onnx-genai-mobius/tests/nn_modules_native.rs
@@ -3269,6 +3276,7 @@ crates/onnx-runtime-ep-cpu/src/kernels/grouped_matmul/native/tests.rs
 crates/onnx-runtime-ep-cpu/src/kernels/grouped_matmul/packed.rs
 crates/onnx-runtime-ep-cpu/src/kernels/grouped_matmul/packed/tests.rs
 crates/onnx-runtime-ep-cpu/src/kernels/grouped_matmul/packed/tiles.rs
+crates/onnx-runtime-ep-cpu/src/kernels/grouped_matmul/packed_fused.rs
 crates/onnx-runtime-ep-cpu/src/kernels/half_gemm.rs
 crates/onnx-runtime-ep-cpu/src/kernels/half_gemm/workspace_tests.rs
 crates/onnx-runtime-ep-cpu/src/kernels/half_gemv.rs
@@ -4039,6 +4047,8 @@ crates/onnx-runtime-ep-drift-plugin/tests/rust_lowering.rs
 crates/onnx-runtime-ep-drift-plugin/tests/strict_session.rs
 crates/onnx-runtime-ep-drift-plugin/tests/trilu_dtypes.rs
 crates/onnx-runtime-ep-drift-plugin/tests/world_model_ops.rs
+crates/onnx-runtime-ep-nxrt-ops/Cargo.toml
+crates/onnx-runtime-ep-nxrt-ops/src/lib.rs
 crates/onnx-runtime-ep-plugin/Cargo.toml
 crates/onnx-runtime-ep-plugin/src/compile_optimizer.rs
 crates/onnx-runtime-ep-plugin/src/compute/mod.rs
@@ -5238,6 +5248,7 @@ crates/onnx-runtime-session/tests/float8_cast.rs
 crates/onnx-runtime-session/tests/fused_attention_parity.rs
 crates/onnx-runtime-session/tests/fused_gemm_parity.rs
 crates/onnx-runtime-session/tests/gelu_parity.rs
+crates/onnx-runtime-session/tests/gguf_direct_ep_parity.rs
 crates/onnx-runtime-session/tests/global_pool_v22.rs
 crates/onnx-runtime-session/tests/graph_perf_audit.rs
 crates/onnx-runtime-session/tests/hetero_cuda_gpu.rs
@@ -10630,10 +10641,14 @@ vendor/llguidance/tests/test_raw_parser.rs
 vendor/llguidance/tests/test_stop.rs
 wiki/README.md
 wiki/api/API Design Principles.md
+wiki/architecture/Constrained Decoding and Sampling.md
 wiki/architecture/Crate Architecture.md
+wiki/architecture/Graph IR and Pattern Rewriter.md
 wiki/architecture/Inference Request Lifecycle.md
 wiki/architecture/Multi-Model Serving and Admission.md
+wiki/architecture/Quantization and Packed Formats.md
 wiki/architecture/Turn Transaction Lifecycle.md
+wiki/architecture/Workflow Orchestration and Zero-Copy Loops.md
 wiki/contracts/Formal Verification with TLA+.md
 wiki/contracts/Runtime Contracts.md
 wiki/development/Testing and Verification.md

@@ -9,7 +9,7 @@ tags:
 status: maintained
 lang: zh-CN
 created: 2026-08-18
-updated: 2026-12-15
+updated: 2026-12-16
 ---
 
 # onnx-genai Knowledge Base
@@ -27,11 +27,15 @@ updated: 2026-12-15
 从 [[start/Repository Map]] 开始,然后依次:
 
 1. [[architecture/Crate Architecture]]
-2. [[architecture/Inference Request Lifecycle]]
-3. [[architecture/Turn Transaction Lifecycle]]
-4. [[architecture/Multi-Model Serving and Admission]]
-5. [[execution/Execution Backends]]
-6. [[execution/Execution Provider Contract]]
+2. [[architecture/Graph IR and Pattern Rewriter]]
+3. [[architecture/Quantization and Packed Formats]]
+4. [[architecture/Inference Request Lifecycle]]
+5. [[architecture/Workflow Orchestration and Zero-Copy Loops]]
+6. [[architecture/Turn Transaction Lifecycle]]
+7. [[architecture/Constrained Decoding and Sampling]]
+8. [[architecture/Multi-Model Serving and Admission]]
+9. [[execution/Execution Backends]]
+10. [[execution/Execution Provider Contract]]
 
 ### 理解 execution provider
 
