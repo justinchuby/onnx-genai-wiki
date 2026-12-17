@@ -8,7 +8,7 @@ tags:
 status: maintained
 lang: zh-CN
 created: 2026-08-17
-updated: 2026-12-16
+updated: 2026-12-17
 ---
 
 # onnx-genai Wiki
@@ -36,6 +36,8 @@ updated: 2026-12-16
 - **从这里开始:** [[start/Repository Map]]
 - **架构:** [[architecture/Crate Architecture]]
 - **图 IR 与模式重写器:** [[architecture/Graph IR and Pattern Rewriter]]
+- **GGUF 与 Mobius 图构建:** [[architecture/GGUF and Mobius Graph Construction]]
+- **PyTorch PT2 纯 Rust 导入器:** [[architecture/PyTorch PT2 Pure-Rust Importer]]
 - **量化与打包格式:** [[architecture/Quantization and Packed Formats]]
 - **运行时流程:** [[architecture/Inference Request Lifecycle]]
 - **多组件工作流编排与零拷贝循环:** [[architecture/Workflow Orchestration and Zero-Copy Loops]]
@@ -47,6 +49,7 @@ updated: 2026-12-16
 - **CPU EP:** [[execution/CPU Execution Provider]]
 - **CUDA EP:** [[execution/CUDA Execution Provider]]
 - **Drift EP:** [[execution/Drift Execution Provider]]
+- **QNN EP 与异构 NPU 调度:** [[execution/QNN Execution Provider and Heterogeneous NPU Placement]]
 - **插件 EP:** [[execution/Plugin Execution Providers]]
 - **动态 CUDA 插件:** [[execution/Dynamic CUDA Plugin Architecture]]
 - **内存:** [[memory/Memory Management for Beginners]]
@@ -54,6 +57,7 @@ updated: 2026-12-16
 - **两层 KV 前缀缓存:** [[memory/Tiered KV Prefix Cache]]
 - **MoE 路由倾斜:** [[memory/MoE Router Skew and Always-On Experts]]
 - **对话模板:** [[prompting/Chat Templates]]
+- **工具调用协议与方言:** [[prompting/Tool-Call Protocols and Dialects]]
 - **追踪:** [[observability/Tracing and Profiling]]
 - **性能工程:** [[performance/Performance Engineering Playbook]]
 - **分块 prefill:** [[performance/Chunked Prefill]]
