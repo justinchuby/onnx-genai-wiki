@@ -12,106 +12,78 @@ tags:
 status: maintained
 lang: en
 created: 2026-08-17
-updated: 2026-08-19
-translated_from: d80b4fdc003e847b0f94cd015e78b6312ec87efa
-translated_at: 2026-08-19
+updated: 2026-12-18
+translated_from: 1bca96ef47560dc4ac0d444a14f5a1b23db97078
+translated_at: 2026-12-18
 ---
 
 # Plugin Execution Providers
 
 > [!summary] Question answered
-> How can execution providers cross dynamic-library boundaries without confusing the Rust trait, ORT's plugin ABI and nxrt's native ABI?
+> How do nxrt and ONNX Runtime load execution plugins? How does a plugin run a part of the graph once it claims it?
 
-The repository supports three related surfaces:
+Native nxrt calls execution providers in-process through the Rust EP interface.
+Plugins are separate dynamic libraries. The host uses a stable C ABI to query
+devices, hand off graph partitions and invoke compiled kernels.
 
 | Surface | Purpose |
 |---|---|
 | Rust `ExecutionProvider` trait | In-process native nxrt EP contract |
-| ORT plugin-EP C ABI adapter | Export/load providers compatible with ORT's plugin protocol |
-| Native nxrt dynamic ABI | Load an out-of-tree EP directly into nxrt |
+| ORT plugin-EP C ABI + versioned `nxrt_ep_query_extensions_v1` extension | Export or load out-of-tree and first-party EPs as dynamic libraries, with support for both the standard ORT plugin protocol and native nxrt extensions |
 
-They should express compatible capabilities, but they are not the same ABI.
+## The host places the graph; the plugin runs what it claims
 
-## Why a C ABI is necessary
+Take ONNX Runtime handing a `Loop` to the nxrt CPU plugin. The host first asks
+whether the plugin can run the loop, then decides whether to place the loop
+there. Once the CPU plugin claims it, the plugin runs the loop body with
+`nxrt-executor` and the same CPU execution provider. It can reuse tensor binding
+and control-flow logic without creating an inner nxrt Session to select a device.
 
-Rust trait-object layout and `Arc` ownership are not stable dynamic-library
-contracts. A plugin boundary needs:
+When a native nxrt Session loads a plugin, the outer Session also owns placement.
+If the plugin declines a region during claiming, the outer Session can assign it
+to another EP as configured or report that the region cannot be placed.
+Compilation or execution errors in control flow the plugin has already claimed,
+such as `Loop`, are returned directly. Drift also reuses the same executor for
+subgraphs that need to run on the host.
 
-- `#[repr(C)]` value/vtable layouts;
-- explicit version and size negotiation;
-- clear ownership for every pointer;
-- panic containment;
-- allocator/module-safe status transport;
-- explicit optional callbacks.
+**Placement and compilation are separate decisions.** Drift can run a partition
+already placed on it as one device graph or with its own ordinary kernels. If
+optional whole-partition compilation cannot complete, Drift uses its ordinary
+kernels by default. The host does not reassign the partition to another EP.
+For strict compilation settings, see [[execution/Drift Execution Provider]].
 
-The host wraps this ABI in safe Rust types after validation.
+## How dynamic libraries negotiate capabilities
 
-## Single source of truth
+The standard ORT entry points create and release plugin factories. On top of
+that, `nxrt_ep_query_extensions_v1` lets the host discover optional capabilities
+the plugin supports, such as configuring factories per device, sharing tensors,
+querying device memory state or capturing device graphs. The host and plugin
+negotiate a table prefix both understand, then use the callbacks the plugin
+declares and implements. Even when a plugin can execute an operator in the
+native environment, it still needs enough shape, type and weight information
+through the current ABI entry point to claim it.
 
-> [!important] Consumers depend on the ABI crate
-> Host and plugin must import the same contract definitions. Re-declaring a
-> private copy can compile successfully while symbol names, layouts or ownership
-> rules disagree.
+Tensors and handles follow their respective ownership rules. Borrowed callback
+pointers are valid only during the callback; persistent objects are destroyed
+through their supplied release interfaces. The plugin library stays loaded until
+the kernels, resources and callbacks that still use it are done.
 
-The native host depends on `onnx-runtime-ep-nxrt-abi`; test plugins are real
-workspace members so normal checks cannot omit them accidentally.
+## Choosing a plugin for deployment
 
-## ORT plugin export
-
-ORT loads well-known exported symbols, including `CreateEpFactories` and
-`ReleaseEpFactory`, then interacts through C vtables for factories, devices,
-allocators, transfer, claims and compute.
-
-Key rules:
-
-- resolve names from actual headers/runtime behavior, not typedef guesses;
-- negotiate the ORT API version;
-- fence every `extern "C"` callback against panic;
-- keep ORT-owned/callback-frame pointers within their documented lifetime;
-- fail closed for unsupported transfer/capability directions;
-- maintain Rust-trait/C-ABI claim parity.
-
-## Ownership lessons
-
-1. **One documented owner.** If ORT retains a pointer, releasing it immediately is
-   a use-after-free even if the registration call returned.
-2. **Callback lifetime is a hard boundary.** Kernel-context pointers cannot be
-   stored beyond compute.
-3. **No cross-module heap ownership.** Data allocated in one CRT/module should
-   not be freed by another. Inline/fixed status values or same-module release
-   callbacks avoid this.
-4. **Unload is a lifetime event.** A module cannot unload while handles,
-   callbacks, kernels, allocations or deferred frees still reference its code.
-
-## Trait/ABI parity
-
-The C ABI may have less information than the native trait, especially for shape
-inference. A plugin must not claim more through C than it can safely compile:
-
-```text
-C claims = native trait claims ∩ nodes resolvable through the ABI
-```
-
-Parity tests should exercise both positive and deliberate decline cases.
-
-## External providers
-
-CPU and CUDA have native in-tree implementations. Other provider names exposed
-by product configuration—such as WebGPU, CoreML, QNN or OpenVINO—must not be
-described as native in-tree implementations unless corresponding code exists.
-They are generally reached through ONNX Runtime or plugin paths and inherit those
-host/version/platform constraints.
+The workspace includes dynamic plugins for CPU, CUDA and Linux AMD GPUs, as well
+as the Drift plugin with multiple device backends. QNN has a native EP in the
+workspace; the ONNX Runtime QNN provider is a separate integration path. Check
+what your specific host, plugin version and device support before deploying.
 
 ## Formal sources
 
-- [`NXRT_ABI.md`](../../docs/architecture/NXRT_ABI.md)
+- [`EP_PLUGIN_ABI.md`](../../docs/architecture/EP_PLUGIN_ABI.md)
 - [`EP_PLUGIN_EXPORT_ABI_TRUTH.md`](../../docs/ep-plugin/EP_PLUGIN_EXPORT_ABI_TRUTH.md)
-- [`onnx-runtime-ep-plugin`](../../crates/onnx-runtime-ep-plugin/src/lib.rs)
-- [`onnx-runtime-ep-nxrt-abi`](../../crates/onnx-runtime-ep-nxrt-abi/src/lib.rs)
-- [`onnx-runtime-ep-nxrt-host`](../../crates/onnx-runtime-ep-nxrt-host/src/lib.rs)
+- [How EPs execute control-flow subgraphs](../../docs/architecture/EP_CONTROL_FLOW.md)
 
 ## Related notes
 
+- [[execution/Dynamic CUDA Plugin Architecture]]
 - [[execution/Execution Provider Contract]]
 - [[contracts/Runtime Contracts]]
 - [[api/API Design Principles]]

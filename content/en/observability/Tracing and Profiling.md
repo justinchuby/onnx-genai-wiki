@@ -12,8 +12,8 @@ status: maintained
 lang: en
 created: 2026-08-17
 updated: 2026-08-19
-translated_from: 91b5e88295e10aa4b2d2950accca2d65e15277e9
-translated_at: 2026-08-19
+translated_from: 9ed2d6ff77447c923c418ca03a81887f1fcfce69
+translated_at: 2026-12-18
 ---
 
 # Tracing and Profiling
@@ -123,8 +123,8 @@ The server can expose debug trace/profile endpoints when explicitly enabled.
 
 ## Formal sources
 
-- [`onnx-runtime-tracer`](../../crates/onnx-runtime-tracer/src/lib.rs)
-- [`runtime_trace.rs`](../../crates/onnx-genai-engine/src/runtime_trace.rs)
+- [`nxrt-tracer`](../../crates/nxrt-tracer/src/lib.rs)
+- [`runtime_trace.rs`](../../crates/nxrt-engine/src/runtime_trace.rs)
 - [`ERROR_AND_LOGGING_CONVENTIONS.md`](../../docs/architecture/ERROR_AND_LOGGING_CONVENTIONS.md)
 - [`README.md` profiling section](../../README.md)
 

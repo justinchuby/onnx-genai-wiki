@@ -11,8 +11,8 @@ status: maintained
 lang: en
 created: 2026-08-17
 updated: 2026-08-19
-translated_from: 9d6959375aa0b412b93fa7677ddee054c963ebff
-translated_at: 2026-08-20
+translated_from: 0f7ea30c4737b998f85384bfb32d3450c4e9acc5
+translated_at: 2026-12-18
 ---
 
 # Using this Wiki
@@ -193,7 +193,7 @@ updated: YYYY-MM-DD
 
 ## Authoritative sources
 
-- [Source](../../docs/path.md)
+- [Source](../../docs/memory/MEMORY_ARCHITECTURE.md)
 
 ## Related notes
 

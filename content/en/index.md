@@ -1,5 +1,5 @@
 ---
-title: onnx-genai Knowledge Base
+title: nxrt Knowledge Base
 aliases:
   - Home
   - Wiki Home
@@ -9,15 +9,18 @@ tags:
 status: maintained
 lang: en
 created: 2026-08-18
-updated: 2026-08-19
-translated_from: 96e05b9faabe28332634a87fd21488483aaa70b5
-translated_at: 2026-08-19
+updated: 2026-12-18
+translated_from: 2799e685afdc7cf07d923cd5b598d7b42f1f9b97
+translated_at: 2026-12-18
 ---
 
-# onnx-genai Knowledge Base
+# nxrt Knowledge Base
 
-Understand how the runtime is structured, how an inference request moves
-through it, and which contracts keep execution, memory and plugins correct.
+nxrt is building an end-to-end inference stack: prepare a model, run it on the
+selected device, and deliver the results through an application or service.
+You can run a single ONNX graph directly or orchestrate a workflow across
+multiple models. Embedding extraction, speech recognition and generative AI
+all use the same execution foundation.
 
 This wiki is written for people first. Each path starts with an explanatory
 note; links to source and formal documents provide evidence without becoming
@@ -30,15 +33,26 @@ prerequisite homework.
 Start with [[start/Repository Map]], then follow:
 
 1. [[architecture/Crate Architecture]]
-2. [[architecture/Inference Request Lifecycle]]
-3. [[execution/Execution Backends]]
-4. [[execution/Execution Provider Contract]]
+2. [[architecture/Graph IR and Pattern Rewriter]]
+3. [[architecture/GGUF and Mobius Graph Construction]]
+4. [[architecture/PyTorch PT2 Pure-Rust Importer]]
+5. [[architecture/Quantization and Packed Formats]]
+6. [[architecture/Inference Request Lifecycle]]
+7. [[architecture/Workflow Orchestration and Zero-Copy Loops]]
+8. [[architecture/Turn Transaction Lifecycle]]
+9. [[architecture/Constrained Decoding and Sampling]]
+10. [[architecture/Multi-Model Serving and Admission]]
+11. [[execution/Execution Backends]]
+12. [[execution/Execution Provider Contract]]
 
 ### Understand execution providers
 
 - [[execution/CPU Execution Provider]]
 - [[execution/CUDA Execution Provider]]
+- [[execution/Drift Execution Provider]]
+- [[execution/QNN Execution Provider and Heterogeneous NPU Placement]]
 - [[execution/Plugin Execution Providers]]
+- [[execution/Dynamic CUDA Plugin Architecture]]
 
 ### Understand memory
 
@@ -55,6 +69,11 @@ memory manager actually does when a KV cache grows, when a prefix is shared,
 when one physical handle is mapped at several virtual addresses, and when a
 release or a teardown synchronization fails.
 
+[[memory/Tiered KV Prefix Cache]] explains the content-addressed RAM and SSD
+cache built from chains of chunks, how recurrent sidecars for hybrid
+architectures are matched on read, and how the on-disk format prevents path
+escapes, checks frame integrity and bounds reads.
+
 ### Understand model prompt formats
 
 [[prompting/Chat Templates]] explains how a message array becomes the token
@@ -63,17 +82,21 @@ starts at the position right after the rendered assistant prefix, multimodal
 placeholder variants, recipient-scoped channels (`to=self` / `to=user` /
 `to=<tool>`), and how tool calls are rendered and fed back.
 
-[[performance/Chunked Prefill]] explains why a prompt can be prefilled in
-pieces without recomputing the KV a chunk attends over, what capping the query
-width buys, and why the leftover final chunk has to be padded onto a fixed
-ladder before the kernel cache can stop recompiling the graph on every
-request.
+[[prompting/Tool-Call Protocols and Dialects]] covers 13 versioned
+`ToolProtocol` wire extensions, how GGUF template detection resolves ambiguity,
+bounded streaming parsing, how forced `tool_choice` works with constrained
+decoding grammars, and the contract for feeding back multi-turn history.
+
+[[performance/Chunked Prefill]] explains how long prompts enter the model in
+chunks and how native CUDA can reuse query widths to reduce recompilation.
 
 ### Change or measure the runtime
 
 - [[development/Testing and Verification]]
 - [[performance/Performance Engineering Playbook]]
 - [[performance/Chunked Prefill]]
+- [[performance/Continuous Batching]]
+- [[performance/Speculative Decoding and MTP]]
 - [[observability/Tracing and Profiling]]
 - [[api/API Design Principles]]
 

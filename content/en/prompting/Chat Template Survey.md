@@ -13,9 +13,9 @@ tags:
 status: maintained
 lang: en
 created: 2026-08-19
-updated: 2026-08-19
-translated_from: 182248e253324dc32d268045083bdc84bd523258
-translated_at: 2026-08-19
+updated: 2026-12-15
+translated_from: be990e5a4b152c93b748b6faeecc42500e117fed
+translated_at: 2026-12-18
 ---
 
 # Chat Template Survey
@@ -434,8 +434,8 @@ is more reliable than reading the documentation.
 
 ## 8. Implications for this repository
 
-Cross-referencing `crates/onnx-genai-ort/src/chat_template.rs` and
-`crates/onnx-genai/src/reasoning.rs`:
+Cross-referencing `crates/nxrt-model-io/src/chat_template.rs` and
+`crates/nxrt-engine/src/reasoning_spans.rs`:
 
 1. **`pycompat` is required, not an optimization.** Among the 49 successful renders here, a great many
    templates call Python's string methods. This confirms the existing implementation's decision to
@@ -456,9 +456,13 @@ Cross-referencing `crates/onnx-genai-ort/src/chat_template.rs` and
    Kimi into `im_system`.
 6. **Dropping reasoning segments cannot rely on the template.** See section 3: only 2/49 replay it,
    but precisely because these 2 exist, the drop logic on the caller's side cannot be skipped.
-7. **`reasoning.rs` currently recognizes only paired delimiters.** The Harmony family (gpt-oss, Muse
-   Glimmer) uses the recipient/channel in the message header, which requires recognizing the segment
-   after `<|start|>` and before `<|message|>` at the parsing layer. This remains an unimplemented gap.
+7. **`reasoning_spans.rs` handles only the paired-delimiter fallback; `response_template`
+   handles message-header channels and recipients.** The Harmony family (gpt-oss and Muse
+   Glimmer's `to=self`) uses recipients or channels in the message header. When the model
+   package declares the corresponding `response_template` in its metadata, the streaming
+   parser can separate hidden reasoning from the final answer and keep only the answer in
+   multi-turn history. It falls back to `reasoning_spans.rs` only if no `response_template`
+   is declared.
 
 ## 9. Minimal conclusions for the adapter layer
 
@@ -481,8 +485,8 @@ Cross-referencing `crates/onnx-genai-ort/src/chat_template.rs` and
   `unsloth/*` mirrors (the official repos are gated).
 - Every syntax fragment in this note is a verbatim excerpt of the **rendered output**; for the render
   skeleton see section 1.
-- Related implementation: `crates/onnx-genai-ort/src/chat_template.rs`,
-  `crates/onnx-genai/src/reasoning.rs`
+- Related implementation: `crates/nxrt-model-io/src/chat_template.rs`,
+  `crates/nxrt-engine/src/reasoning_spans.rs`, `crates/nxrt-engine/src/reasoning.rs`
 
 ## Related notes
 

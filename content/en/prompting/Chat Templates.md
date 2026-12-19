@@ -12,9 +12,9 @@ tags:
 status: maintained
 lang: en
 created: 2026-08-19
-updated: 2026-08-19
-translated_from: 24a46f1941f6cccf4b4efa91da7de01fdac7696a
-translated_at: 2026-08-20
+updated: 2026-12-15
+translated_from: 31933190fe17ef2f2748b0ee76bec77f7d362147
+translated_at: 2026-12-18
 ---
 
 # Chat Templates
@@ -66,7 +66,7 @@ the next section explains why.
 
 ### The corresponding implementation in this repository
 
-`crates/onnx-genai-ort/src/chat_template.rs` is this translation layer:
+`crates/nxrt-model-io/src/chat_template.rs` is this translation layer:
 
 - `ChatTemplate::from_model_dir()` loads the template from the model directory, with priority:
   a standalone `chat_template.jinja` > the `chat_template` field in `tokenizer_config.json` >
@@ -353,8 +353,9 @@ sequence**, rather than three separate mechanisms, brings several benefits:
 
 ### How this repository handles "hidden reasoning"
 
-`crates/onnx-genai/src/reasoning.rs` already implements general reasoning-segment detection, and
-holds to an important principle:
+`crates/nxrt-engine/src/reasoning_spans.rs` already implements general reasoning-segment detection
+(reasoning budgets at the token-protocol level are in `crates/nxrt-engine/src/reasoning.rs`). The
+implementation holds to an important principle:
 
 > The delimiters are **never guessed from the model name or vendor name**, only detected from the
 > chat template shipped with the model package. If the template contains `<think>`, that is this
@@ -364,11 +365,12 @@ It also makes the multi-turn policy explicit: reasoning segments **must not be b
 later turns** — these models were trained with the thinking of historical turns removed, so
 replaying it degrades quality and also lets the context be blown up by the model's own thoughts.
 
-Note that `reasoning.rs` currently recognizes **paired delimiters** like `<think>`, whereas Muse
-Glimmer uses the `to=self` **recipient** mechanism; the two are different forms of expression, and
-supporting the latter would require recognizing the recipient after `<|start|>` at the parsing
-layer. This is a real gap between the current implementation and that template, not a completed
-capability.
+`reasoning_spans.rs` provides general fallback detection for **paired delimiters** like `<think>`.
+For formats such as Muse Glimmer and Harmony that use a recipient or channel in the message
+header (for example, `to=self`), the `response_template` parser declared by the model package
+takes over. In `nxrt-engine`'s `response_template` module, it uses the declared protocol to
+separate the hidden reasoning channel from the public answer, keeping only the answer in the
+history of earlier turns.
 
 ## 6. How tool calling is handled in the template
 
@@ -398,7 +400,7 @@ Llama 3.1 relies on a single `Environment: ipython` line switch in the system bl
 
 | Model | Syntax |
 |---|---|
-| Llama 3.1/3.2 | `<\|python_tag\|>{"type":"function","name":...,"parameters":{...}}<\|eom_id\|>` |
+| Llama 3.1/3.2 | Bare JSON `{"name": ..., "parameters": {...}}` followed by `<\|eot_id\|>` (see the clarification below) |
 | Qwen / Hermes family | `<tool_call>\n{"name": ..., "arguments": {...}}\n</tool_call>` |
 | Muse Glimmer | `<atem:function_calls><atem:invoke name="..."><atem:parameter name="...">…` |
 
@@ -410,6 +412,14 @@ explicitly rejects string-form arguments:
     {{- raise_exception('Muse Glimmer ATEM chat template requires tool_call.function.arguments
         to be a dict (mapping); a JSON string cannot be parsed in the HF jinja sandbox.') -}}
 ```
+
+> [!warning] A common misconception about Llama
+> `<|python_tag|>` is **not** the syntax for ordinary tool calls. The template uses it only
+> when `builtin_tools is defined` and the called function is a built-in tool such as
+> `brave_search` or `wolfram_alpha`. It also uses `<|eom_id|>` only when
+> `builtin_tools is defined`. Pass only ordinary `tools=[...]` and the template renders bare
+> JSON followed by `<|eot_id|>`, with the key `parameters`, not `arguments`. See
+> [[prompting/Chat Template Survey]] for the rendered examples.
 
 The reason is stated plainly: HF's Jinja sandbox has no JSON parser, so the caller **must** pass a
 dict. This is exactly a classic difference between the HF convention and the OpenAI wire format —
@@ -472,7 +482,12 @@ general rule**. The reality is indeed fragmented:
 - Muse Glimmer uses a `for` loop chained with `<|eom|>` and natively supports multiple.
 
 So when writing an adapter layer, "whether parallelism is allowed" must be looked up per model and
-never assumed.
+never assumed. The Llama 3.1 template says
+`raise_exception("This model only supports single tool-calls at once!")`.
+
+For a fuller comparison, including the actual call syntax, nine ways to label tool results, and
+three templates that **silently drop `tool_calls` without raising an error**, see
+[[prompting/Chat Template Survey]].
 
 ## 7. A checklist for implementers
 
@@ -501,11 +516,12 @@ never assumed.
 - Per-model templates/special tokens: the online `tokenizer_config.json` / `chat_template.json` of
   Llama 3.2 Vision, Qwen2.5-VL, and Gemma 3
 - OpenAI Harmony format: `github.com/openai/harmony/blob/main/docs/format.md`
-- This repository's implementation: `crates/onnx-genai-ort/src/chat_template.rs`,
-  `crates/onnx-genai/src/reasoning.rs`
+- This repository's implementation: `crates/nxrt-model-io/src/chat_template.rs`,
+  `crates/nxrt-engine/src/reasoning_spans.rs`, `crates/nxrt-engine/src/reasoning.rs`
 
 ## Related notes
 
+- [[prompting/Chat Template Survey]] — render tests of 54 real templates and a survey of tool-call formats
 - [[memory/Virtual Memory for KV Cache]] — how this rendered string of tokens is laid out in device
   memory
 - [[memory/Memory Management for Beginners]] — a first-principles introduction to memory management

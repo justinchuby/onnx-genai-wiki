@@ -10,46 +10,50 @@ tags:
 status: maintained
 lang: en
 created: 2026-08-17
-updated: 2026-08-19
-translated_from: ae2f8397b7bda2c8476af21204c8d28160273550
-translated_at: 2026-08-19
+updated: 2026-12-18
+translated_from: 9ae93796a95e7720020ab07c2d2e5abd9db215ac
+translated_at: 2026-12-18
 ---
 
 # Crate Architecture
 
 > [!summary] Question answered
-> How are the workspace crates grouped, and which dependency direction should new code follow?
+> How does the workspace divide responsibilities? Which layer handles models, generation policy, and device execution?
 
-The workspace has many crates because it separates product policy from runtime
-mechanism and isolates optional platform/ABI surfaces. The exact Cargo dependency
-graph is authoritative; this note provides a conceptual map.
+nxrt covers everything from model import to deployment. For single-graph
+inference, you can use the native Session directly. When you need preprocessing,
+orchestration across multiple components, or generation policy, use the
+higher-level engine. The layers below show how both paths share the same graph,
+tensor, and device execution infrastructure.
 
 ## Layer map
 
 ```mermaid
 flowchart TB
     SURFACE[Product surfaces<br/>CLI · server · Python · C]
-    FACADE[onnx-genai facade]
+    FACADE[Rust generation facade]
+    DIRECT[Direct graph APIs]
     ENGINE[Generation engine]
     POLICY[Metadata · scheduler · KV · preprocess]
-    ADAPTER[onnx-genai-ort adapter]
-    SESSION[nxrt session / executor]
-    GRAPH[IR · loader · shape · optimizer · cost]
-    EPAPI[EP API]
-    EPS[CPU · CUDA · dynamic plugins]
-    FOUND[Memory · tracing · comm · ABI foundations]
+    INGRESS[Model I/O · loader · importers]
+    ADAPTER[nxrt-ort adapter]
+    SESSION[Session · placement and composition]
+    EXEC[Executor · compile and run]
+    TENSOR[Tensor storage and bindings]
+    GRAPH[Graph IR · shape · optimizer]
+    EPS[Execution providers]
 
-    SURFACE --> FACADE
     SURFACE --> ENGINE
     FACADE --> ENGINE
+    DIRECT --> SESSION
     ENGINE --> POLICY
+    ENGINE --> INGRESS
     ENGINE --> ADAPTER
     ENGINE --> SESSION
-    SESSION --> GRAPH
-    SESSION --> EPAPI
-    EPAPI --> EPS
-    SESSION --> FOUND
-    EPS --> FOUND
+    SESSION --> EXEC
+    EXEC --> GRAPH
+    EXEC --> TENSOR
+    EXEC --> EPS
 ```
 
 ## GenAI layer
@@ -58,28 +62,30 @@ flowchart TB
 
 | Crate | Role |
 |---|---|
-| `onnx-genai` | Small public facade; re-exports engine, KV, metadata, ORT and preprocessing APIs |
-| `onnx-genai-cli` | Unified CLI and interactive REPL |
-| `onnx-genai-server` | OpenAI-compatible HTTP/SSE server, sessions, metrics and admin/debug routes |
-| `onnx-genai-python` | Python-facing GenAI API |
-| `onnx-genai-capi` | C-facing GenAI API |
-| `onnx-genai-router` | Routing/model-selection support |
+| `nxrt` | Entry point for the Rust generation interface; re-exports public APIs including the engine and model metadata |
+| `nxrt-cli` | Unified CLI and interactive REPL |
+| `nxrt-server` | Provides an OpenAI-style HTTP/SSE interface; manages server-side sessions, access permissions, and cache publication |
+| `nxrt-python` | Python interface, with generation exposed through `nxrt.genai` |
+| `nxrt-genai-capi` | C-facing GenAI API |
+| `nxrt-router` | Routing/model-selection support |
 
 ### Generation policy and state
 
 | Crate | Role |
 |---|---|
-| `onnx-genai-engine` | Main orchestrator: load, generate, decode loop, sampling, speculative decoding, pipelines, backend selection |
-| `onnx-genai-scheduler` | Admission, priorities, batching, byte budgets, pressure and preemption decisions |
-| `onnx-genai-kv` | KV pages, page tables, prefix cache, fork/rewind, tiered backing and telemetry |
-| `onnx-genai-metadata` | Inference metadata standard structures and validation |
-| `onnx-genai-runtime-config` | Runtime configuration model |
-| `onnx-genai-genai-config` | GenAI configuration compatibility |
-| `onnx-genai-preprocess` | Image/audio and model-declared preprocessing |
-| `onnx-genai-ort` | ONNX Runtime integration used by the generation engine |
+| `nxrt-engine` | Main orchestrator: loading, generation, unified turn transactions, the decode loop, sampling, speculative decoding, pipelines, and backend selection |
+| `nxrt-scheduler` | Admission, priorities, batching, byte budgets, pressure and preemption decisions |
+| `nxrt-kv` | KV pages, page tables, prefix cache, fork/rewind, tiered backing storage (RAM and SSD), and telemetry |
+| `nxrt-metadata` | Inference metadata standard structures and validation |
+| `nxrt-model-io` | Discovers model assets, interprets model configuration, tokenizers, and GGUF/PEFT weights, and verifies model-package file manifests |
+| `nxrt-runtime-config` | Reads and validates the process's runtime configuration |
+| `nxrt-preprocess` | Shared media codecs and model-declared image and audio preprocessing |
+| `nxrt-ort` | Adapts ONNX Runtime sessions, tensors, and device interfaces |
 
-The generation engine is intentionally the joining layer: it understands
-generation semantics and can consume either ORT sessions or native nxrt sessions.
+For example, the HTTP server receives an image, the preprocessing library
+converts it into the tensor the model expects, and the engine invokes the vision
+component and decoder according to the workflow. The CLI and Python can reuse
+the same preprocessing and generation logic.
 
 ## Native runtime layer
 
@@ -87,67 +93,66 @@ generation semantics and can consume either ORT sessions or native nxrt sessions
 
 | Crate | Role |
 |---|---|
-| `onnx-runtime-ir` | Typed graph, nodes, values, shapes, layouts and device annotations |
-| `onnx-runtime-loader` | ONNX/model loading and external-data handling |
+| `nxrt-ir` | Typed graph, nodes, values, shapes, layouts and device annotations |
+| `nxrt-loader` | Reads model containers, tensors, and external weight data |
 | `onnx-model-package` | Model-package format and package operations |
-| `onnx-runtime-shape-inference` | Shape inference |
-| `onnx-runtime-optimizer` | Graph optimization passes |
-| `onnx-runtime-quantization` | Runtime quantization contracts and support |
-| `onnx-runtime-cost-model` | Explicit cost inputs for placement/selection |
-| `onnx-runtime-operator-selection` | Operator/kernel selection support |
+| `onnx-torch-importer` | Converts PyTorch `.pt2` archives into graphs, weights, and optional inference metadata; the caller creates the session |
+| `nxrt-mobius` | Builds ONNX graphs from model architectures, including the model recipes used for GGUF import |
+| `nxrt-shape-inference` | Shape inference |
+| `nxrt-optimizer` | Graph optimization passes |
+| `nxrt-quantization` | Runtime quantization contracts and support |
+| `nxrt-cost-model` | Estimates placement costs from graph structure and measured rates; may return no estimate if required data is missing |
+| `nxrt-operator-selection` | Operator/kernel selection support |
 
 ### Execution
 
 | Crate | Role |
 |---|---|
-| `onnx-runtime-session` | Native session construction, planning, executor, tensor ownership and heterogeneous execution |
-| `onnx-runtime-eager` | Eager execution surface |
-| `onnx-runtime-ep-api` | Native execution-provider and kernel contracts |
-| `onnx-runtime-ep-cpu` | CPU EP and kernels |
-| `onnx-runtime-ep-cuda` | CUDA EP, kernels, graph capture and device execution |
-| `onnx-runtime-ep-plugin` | Export/bridge support for ORT-style plugin EPs |
-| `onnx-runtime-ep-nxrt-abi` | Native nxrt dynamic EP ABI definitions |
-| `onnx-runtime-ep-nxrt-host` | Host side of the native EP ABI |
+| `nxrt-session` | Constructs native sessions, selects EPs, plans heterogeneous partitioning, and coordinates transfers and execution across partitions |
+| `nxrt-executor` | Prepares graphs and kernels for the selected EPs, binds buffers, and executes graphs, including control flow through subgraphs |
+| `nxrt-tensor` | Manages tensor storage, device bindings, aliasing, and buffer lifetimes |
+| `nxrt-eager` | Eager execution surface |
+| `nxrt-ep-api` | Defines shared contracts for EPs, kernels, and weight sharing |
+| `nxrt-ep-ops` | Portable operator implementations shared by EPs, such as a host kernel that reads a tensor's shape |
+| `nxrt-ep-cpu` | CPU EP and kernels (also wrapped by the `nxrt-ep-cpu-plugin` dynamic plugin) |
+| `nxrt-ep-cuda` | CUDA EP, kernels, graph capture and device execution (also wrapped by the `nxrt-ep-cuda-plugin` dynamic plugin) |
+| `nxrt-ep-amdgpu` | AMD GPU execution on Linux, dynamically loaded through `nxrt-ep-amdgpu-plugin` |
+| `nxrt-ep-qnn` | Qualcomm QAIRT/QNN execution on the HTP NPU and Adreno GPU |
+| `nxrt-ep-drift-plugin` | Compiles supported graphs for ML Drift backends, including Metal, OpenCL, OpenGL ES, and WebGPU |
+| `nxrt-ep-plugin` | ORT C ABI export adapter shared by multiple dynamic plugins |
+
+The CPU and Drift plugins can also reuse the Executor to run subgraphs the
+plugins have claimed. The plugin has already supplied the execution provider
+for that part of the graph, so it can compile and run it directly. In an ordinary
+native session, Session still handles device selection and heterogeneous
+placement. See [[execution/Plugin Execution Providers|Plugin execution providers]].
 
 ### Foundations and interoperability
 
 | Crate family | Role |
 |---|---|
-| `onnx-runtime-memory*` | Memory planning, virtual memory, CUDA memory and governance |
-| `onnx-runtime-tracer` | Runtime tracing and Perfetto-compatible events |
-| `onnx-runtime-comm` | Distributed communication and buffer ownership |
-| `onnx-runtime-capi` / `python` / `dlpack` | Native runtime language and tensor interoperability |
-| `onnx-runtime-protocol-trace` | Protocol conformance traces |
-| `onnx-runtime-cpuinfo` | CPU capability discovery |
-| `mlas-sys` | Vendored MLAS bindings used by CPU paths |
+| `nxrt-memory*` | Memory planning, virtual memory, CUDA memory (including GPU capability discovery), and memory governance |
+| `nxrt-ort-sys` | Low-level bindings to ORT C headers (`bindgen`/`libclang`) and dynamic library loading (sole owner of `OrtSearchEnv`) |
+| `nxrt-qnn-sys` | Low-level bindings to the Qualcomm QAIRT/QNN C API v2.x, used by `nxrt-ep-qnn` for dynamic loading without a build-time SDK dependency |
+| `nxrt-mldrift-sys` | Low-level bindings to the MLDrift C/C++ compiler and runtime, used by `nxrt-ep-drift-plugin` |
+| `nxrt-cuda-version-guard` | Guard for CUDA binding version selection and shared library discovery table |
+| `nxrt-tracer` | Runtime tracing and Perfetto-compatible events |
+| `nxrt-comm` | Distributed communication and buffer ownership |
+| `nxrt-capi` / `python` / `dlpack` | Native runtime language and tensor interoperability |
+| `nxrt-protocol-trace` | Protocol conformance traces |
+| `nxrt-cpuinfo` | CPU capability discovery |
 
-## Dependency rules of thumb
+## Where shared logic belongs
 
-> [!important] Prefer downward dependencies
-> A mechanism crate should not depend on a product-policy crate. For example,
-> allocator primitives should not depend on the generation engine, and graph IR
-> should not know about HTTP requests.
+The interface layer uses the engine, the engine uses the runtime and generation
+policy, and the runtime uses graph, tensor, and device contracts. For example,
+if CPU and Drift both need to compute a tensor's shape, put the common
+implementation in the shared operator library rather than having one EP import
+another. Model container handling stays in the import layer; the executor
+receives graphs and weights that have already been parsed.
 
-1. Public surfaces may depend on engine APIs, not engine internals.
-2. The engine may join GenAI policy and backend mechanisms.
-3. Scheduler and KV crates should remain independently testable.
-4. EP APIs should not depend on a concrete CPU/CUDA provider.
-5. Foundational memory/ABI types should not depend on session or engine policy.
-6. Optional platform/plugin crates should not force their dependencies into the
-   default portable path.
-
-## Why both `onnx-genai-*` and `onnx-runtime-*` exist
-
-The native runtime is useful beyond autoregressive generation: it loads and
-executes ONNX graphs. The GenAI layer adds stateful token-generation semantics,
-KV lifecycle, scheduling, prompt processing and serving.
-
-Keeping the boundary explicit allows:
-
-- GenAI policy to compare ORT and native execution;
-- nxrt to evolve as a general runtime;
-- EPs and kernels to be reused without depending on prompt/session policy;
-- memory and ABI contracts to be tested below the product layer.
+For more detail on ownership and boundaries, see
+[crate responsibilities and boundaries](../../docs/architecture/CRATE_BOUNDARIES.md).
 
 ## Related notes
 

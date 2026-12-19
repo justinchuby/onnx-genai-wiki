@@ -12,8 +12,8 @@ status: maintained
 lang: en
 created: 2026-08-17
 updated: 2026-08-19
-translated_from: b2c1fd6731c7671d2a1833a21e6948c0cdffd2d7
-translated_at: 2026-08-19
+translated_from: 0271a08dd7e94329dbaffc21b651ada5e0502fa2
+translated_at: 2026-12-18
 ---
 
 # API Design Principles
@@ -111,11 +111,11 @@ That freedom does not apply to:
 ## Formal sources
 
 - [`RULES.md`](../../RULES.md)
-- [`onnx-genai` facade](../../crates/onnx-genai/src/lib.rs)
-- [`onnx-genai-server`](../../crates/onnx-genai-server/src/lib.rs)
+- [`nxrt` facade](../../crates/nxrt/src/lib.rs)
+- [`nxrt-server`](../../crates/nxrt-server/src/lib.rs)
 - [`PYTHON.md`](../../docs/architecture/PYTHON.md)
-- [`onnx-runtime-capi`](../../crates/onnx-runtime-capi/src/lib.rs)
-- [`onnx-genai-capi`](../../crates/onnx-genai-capi/src/lib.rs)
+- [`nxrt-capi`](../../crates/nxrt-capi/src/lib.rs)
+- [`nxrt-genai-capi`](../../crates/nxrt-genai-capi/src/lib.rs)
 - [`ERROR_AND_LOGGING_CONVENTIONS.md`](../../docs/architecture/ERROR_AND_LOGGING_CONVENTIONS.md)
 
 ## Related notes

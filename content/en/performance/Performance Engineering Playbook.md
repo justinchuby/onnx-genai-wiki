@@ -11,9 +11,9 @@ tags:
 status: maintained
 lang: en
 created: 2026-08-17
-updated: 2026-08-19
-translated_from: 79f7c26a82547348a1603c67c8b3b72b7ee03b51
-translated_at: 2026-08-19
+updated: 2026-12-15
+translated_from: 2aa86ddf85631e02ebe7400e984671010c7147f1
+translated_at: 2026-12-18
 ---
 
 # Performance Engineering Playbook
@@ -197,6 +197,8 @@ numbers where they originally live so later readers do not quote them as fact.
 
 ## Related notes
 
+- [[performance/Speculative Decoding and MTP]]
+- [[performance/Chunked Prefill]]
 - [[observability/Tracing and Profiling]]
 - [[execution/Execution Backends]]
 - [[execution/CPU Execution Provider]]

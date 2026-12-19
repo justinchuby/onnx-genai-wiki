@@ -12,9 +12,9 @@ tags:
 status: maintained
 lang: en
 created: 2026-08-19
-updated: 2026-08-19
-translated_from: c27bf2c5a692d23b3340bfa1cc1b5a28f647b87f
-translated_at: 2026-08-20
+updated: 2026-12-15
+translated_from: 69810739bf5d6b629e32cf3deca724ee3321ec29
+translated_at: 2026-12-18
 ---
 
 # Virtual Memory for KV Cache
@@ -48,7 +48,7 @@ Virtual memory management (VMM) offers a third option, and its core is one sente
 
 So: **the address is the final address from the start and never changes, while physical device memory grows on demand.** Growth needs no copy and no pointer swap.
 
-These are the corresponding calls in the CUDA driver API, which this repository uses directly in `crates/onnx-runtime-cuda-memory/src/virtual_memory.rs`:
+These are the corresponding calls in the CUDA driver API, which this repository uses directly in `crates/nxrt-cuda-memory/src/virtual_memory.rs`:
 
 | Stage | Driver call | What it does |
 |---|---|---|
@@ -130,14 +130,15 @@ A commit can fail partway (for example, running out of device memory while reque
 On the budget side there is likewise `MappedGrowthGrant::rollback()` to return the quota already deducted.
 
 > [!note] Why `Err` does not mean "nothing happened"
-> Remember this; it is the key to understanding the design of the later stages: VMM
-> operations are **multi-step**, any intermediate step can fail, so returning `Err`
-> **does not mean the state is unchanged**. Who guarantees exactly-once and who
-> isolates the residue of a failure is what Phase 4 of issue #1186 is addressing.
+> This distinction matters for failure handling and release. VMM operations
+> have **multiple steps**, and any intermediate step can fail, so returning
+> `Err` **does not mean the state is unchanged**. The higher-level deferred-free
+> queue and release state machine must independently guarantee exactly-once
+> reclamation and isolate resources left behind by a failure.
 
 ### When capacity really is insufficient
 
-The server does not crash with an OOM, nor does it return a 500. When queue/capacity admission rejects, it returns **HTTP 429 + `Retry-After`** (see `crates/onnx-genai-server/`). This is an explicit design choice: device-memory pressure is a form of **backpressure** and should make the caller retry rather than kill the process.
+The server does not crash with an OOM, nor does it return a 500. When queue/capacity admission rejects, it returns **HTTP 429 + `Retry-After`** (see `crates/nxrt-server/`). This is an explicit design choice: device-memory pressure is a form of **backpressure** and should make the caller retry rather than kill the process.
 
 There is also a platform difference on Windows: when over budget, WDDM **falls back to OS shared memory by default** (#864/#874), which Linux does not do. So the same code "does not crash but is absurdly slow" on Windows and fails outright on Linux — be aware of this when diagnosing performance problems.
 
@@ -150,6 +151,14 @@ This is VMM's most valuable capability relative to `cudaMalloc`, and also the ea
 The `handle` in `cuMemMap(addr, size, offset, handle, flags)` is a **physical** handle. No rule says a handle can be mapped only once. **The same handle can be mapped at multiple virtual addresses**, and each mapping can even be given **different access permissions**.
 
 ### How this repository uses it: read-only prefix sharing
+
+> **The protection is fail-stop.** On an A100, a copy-engine write to a
+> read-only mapping failed with a non-sticky error. An illegal `st.global`
+> from an actual kernel raised `CUDA_ERROR_ILLEGAL_ADDRESS` and poisoned the
+> current CUDA context, like other CUDA illegal-address bugs. Normal decode
+> kernels only read the shared prefix. Read-only mapping prevents a bad write
+> from silently corrupting another request's KV; it does not make faulty
+> kernels recoverable.
 
 Scenario: multiple requests share the same system prompt / the same conversation prefix. Their KV content for that span is byte-for-byte identical, and there is no reason to store a copy each.
 
@@ -175,7 +184,7 @@ flowchart TD
 
 ### Whether it can be shared is an arithmetic question
 
-This is a distinctive design in this repository: **shareability is not guessed, it is computed**. `crates/onnx-runtime-memory-governor/src/shareability.rs`:
+This is a distinctive design in this repository: **shareability is not guessed, it is computed**. `crates/nxrt-memory-governor/src/shareability.rs`:
 
 ```text
 fragment_bytes                  = prefix_len × (contiguous bytes per fragment under this layout)
@@ -257,7 +266,7 @@ The way forking is handled: the part after the fork is each request's own privat
 >
 > | | **A: device VMM** | **B: host paged KV** |
 > |---|---|---|
-> | Location | `onnx-runtime-cuda-memory/{virtual_memory,vmm_allocator}.rs` | `onnx-genai-kv/{page_table,paged_cache}.rs` |
+> | Location | `nxrt-cuda-memory/{virtual_memory,vmm_allocator}.rs` | `nxrt-kv/{page_table,paged_cache}.rs` |
 > | Memory | GPU device memory | Host RAM (`HostPageStore`) |
 > | Mechanism | Real CUDA driver VMM calls | **Logical** paging + reference-count abstraction |
 > | Serves | The native CUDA EP | The CPU EP's Tier B paged GQA decode |
@@ -358,6 +367,8 @@ In addition, the seven-phase memory-architecture rework of issue #1186 (`Process
 - [[memory/Memory Management for Beginners]] — explains the responsibility boundaries
   of allocator / governor / holder / EP from first principles; this note can be seen
   as an in-depth expansion of its KV cache part
+- [[memory/Tiered KV Prefix Cache]] — the chunk-chained RAM and SSD prefix
+  cache, recurrent sidecars and on-disk integrity checks
 - [[prompting/Chat Templates]] — the full conversation is re-rendered every turn,
   which is exactly where the value of prefix sharing comes from
 - [[execution/CUDA Execution Provider]] — the relationship between context, stream and memory
@@ -365,10 +376,10 @@ In addition, the seven-phase memory-architecture rework of issue #1186 (`Process
 
 ## Evidence sources
 
-- `crates/onnx-runtime-cuda-memory/src/virtual_memory.rs`
+- `crates/nxrt-cuda-memory/src/virtual_memory.rs`
   (`reserve` / `commit` / `release` / `CudaReservation::Drop` /
   `reserve_and_map_shared_prefix` / `map_shared_prefix_readonly` / `rollback_pooled_maps`)
-- `crates/onnx-runtime-memory-governor/src/shareability.rs` (shareability arithmetic and refusal reasons)
-- `crates/onnx-genai-kv/src/{page_table,paged_cache}.rs` (host paged KV and true CoW)
+- `crates/nxrt-memory-governor/src/shareability.rs` (shareability arithmetic and refusal reasons)
+- `crates/nxrt-kv/src/{page_table,paged_cache}.rs` (host paged KV and true CoW)
 - `docs/memory/MEMORY_ARCHITECTURE.md` (granularity as a device property, layout and residency, shareability derivation)
 - Related issues: #755 (VMM becomes default), #782 (seq-major BSNH), #864 and #874 (WDDM fallback), #731 (HIP), #1186 (memory-architecture rework epic)

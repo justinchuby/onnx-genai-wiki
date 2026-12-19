@@ -10,9 +10,9 @@ tags:
 status: maintained
 lang: en
 created: 2026-08-17
-updated: 2026-08-19
-translated_from: 75328ec35c00ec4ab795853c6e18d30005134444
-translated_at: 2026-08-19
+updated: 2026-12-18
+translated_from: 27596a0eb3678bde6b24306fe271ff54a2645ca1
+translated_at: 2026-12-18
 ---
 
 # Documentation Guide
@@ -57,8 +57,7 @@ can never be wrong. Contradicting measurements require fixing the document.
 | Question | Read first |
 |---|---|
 | What is the product architecture? | [`docs/architecture/DESIGN.md`](../../docs/architecture/DESIGN.md) |
-| What is the native runtime architecture? | [`docs/architecture/ORT2.md`](../../docs/architecture/ORT2.md) |
-| What is implemented now? | [`docs/status/PROGRESS.md`](../../docs/status/PROGRESS.md) and code |
+| How do native sessions, the executor and plugins divide their responsibilities? | [Crate boundaries](../../docs/architecture/CRATE_BOUNDARIES.md) and [control-flow subgraph execution](../../docs/architecture/EP_CONTROL_FLOW.md) |
 | What does memory do now? | [`docs/memory/MEMORY_ARCHITECTURE.md`](../../docs/memory/MEMORY_ARCHITECTURE.md) |
 | What memory model is proposed? | [`docs/memory/MEMORY_MANAGEMENT_MODEL_DESIGN.md`](../../docs/memory/MEMORY_MANAGEMENT_MODEL_DESIGN.md) |
 | What is the weight-offload north star? | [`docs/memory/WEIGHT_OFFLOAD.md`](../../docs/memory/WEIGHT_OFFLOAD.md) |

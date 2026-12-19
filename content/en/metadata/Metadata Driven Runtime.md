@@ -10,9 +10,9 @@ tags:
 status: maintained
 lang: en
 created: 2026-08-17
-updated: 2026-08-19
-translated_from: 1b8bc33a8372425bff0e9940f09bd7d9300e1f10
-translated_at: 2026-08-19
+updated: 2026-12-17
+translated_from: 082db3b65951145e26ca6e0609b015a57fbcaaa7
+translated_at: 2026-12-18
 ---
 
 # Metadata Driven Runtime
@@ -32,7 +32,11 @@ Depending on the package/model, metadata can declare:
 - token/embedding input and logits/hidden outputs;
 - KV and recurrent state ownership;
 - attention/KV geometry and axes;
-- tokenizer/chat-template behavior;
+- tokenizer and chat-template behavior, plus a model-specific Jinja
+  `prompt_template` on a multimodal workflow input
+  (`WorkflowInput::prompt_template`). It must be nonempty and can only be set on
+  `prompt_tokens` or `negative_prompt_tokens`, so image, video, audio and motion
+  workflows need no model-family-specific prompt wrappers in the server;
 - image/audio preprocessing programs;
 - generation defaults and constraints;
 - speculative proposer contracts;
@@ -90,14 +94,29 @@ Metadata distinguishes:
 These declarations let ORT and native backends implement the same generation
 semantics without copying model-family assumptions into engine code.
 
-## Schema and forward evolution
+## Schema, the unified v1 contract, and extension evolution
 
-`onnx-genai-metadata` provides typed Rust structures, validation and deterministic
-JSON Schema generation. Readers should:
+`nxrt-metadata` provides typed Rust structures, validation and deterministic
+JSON Schema generation. Inference metadata uses a **unified `v1` core contract**.
+Writers emit `SCHEMA_VERSION = "v1"`. Before handing the document to `serde`,
+readers validate and normalize it with `version::gate()` and `version::normalize()`.
+An omitted version or the strings `"v1"`, `"1"`, `"1.0"` and `"v1.0"` all
+normalize to `SchemaVersion(1, 0)`, displayed as `v1.0`. Quote versions in YAML
+so numeric literals do not lose precision. Incompatible major or minor versions
+are rejected with `UnsupportedSchemaVersion` instead of a misleading
+`unknown field` error.
 
-- validate required capabilities;
+Optional semantic extensions such as task profiles, tool protocols, adapter ABI
+and speculative proposers carry their own identifiers and versions. They are no
+longer gated by incrementing the core document's minor version. Serialized
+output generally spells out key state and execution contract fields such as
+`scope`, `class`, `management`, `publication_mode` and `required`, reducing
+dependence on implicit runtime defaults. Some legacy optional fields, including
+`externally_suppliable` and `access`, still use `skip_serializing_if` to omit
+default values. Readers should:
+
+- validate the core `schema_version` and required capabilities before deserialization;
 - retain actionable paths to invalid fields;
-- define schema-version behavior;
 - tolerate explicitly allowed additive evolution;
 - reject ambiguity that would change semantics.
 
@@ -109,7 +128,7 @@ compatibility checks.
 
 ## Formal sources
 
-- [`onnx-genai-metadata`](../../crates/onnx-genai-metadata/src/lib.rs)
+- [`nxrt-metadata`](../../crates/nxrt-metadata/src/lib.rs)
 - [`MODEL_METADATA.md`](../../docs/genai/MODEL_METADATA.md)
 - [`MODEL_PACKAGE.md`](../../docs/genai/MODEL_PACKAGE.md)
 - [`RULES.md`](../../RULES.md)

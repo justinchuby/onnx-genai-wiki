@@ -8,18 +8,18 @@ tags:
 status: maintained
 lang: en
 created: 2026-08-17
-updated: 2026-08-19
-translated_from: b836e6588dce315dba58ecdc5ffe0783e030bf89
-translated_at: 2026-08-19
+updated: 2026-12-17
+translated_from: a0dc3cdec12bb3e5e225810e6e4d643d30fe067f
+translated_at: 2026-12-18
 ---
 
-# onnx-genai Wiki
+# nxrt Wiki
 
 This directory is an Obsidian-compatible knowledge base for explanatory notes,
 learning paths, and links between implementation concepts. It **does not replace**
 the specifications, measured evidence, or accepted designs in `docs/`.
 
-Published readers start at [[index|onnx-genai Knowledge Base]].
+Published readers start at [[index|nxrt Knowledge Base]].
 
 Notes are edited only here. The site is published by
 [justinchuby/onnx-genai-wiki](https://github.com/justinchuby/onnx-genai-wiki),
@@ -39,19 +39,34 @@ mirror: editing it directly is overwritten by the next sync.
 
 - **Start here:** [[start/Repository Map]]
 - **Architecture:** [[architecture/Crate Architecture]]
+- **Graph IR and pattern rewriting:** [[architecture/Graph IR and Pattern Rewriter]]
+- **GGUF and Mobius graph construction:** [[architecture/GGUF and Mobius Graph Construction]]
+- **Pure-Rust PyTorch PT2 importer:** [[architecture/PyTorch PT2 Pure-Rust Importer]]
+- **Quantization and packing:** [[architecture/Quantization and Packed Formats]]
 - **Runtime flow:** [[architecture/Inference Request Lifecycle]]
+- **Multi-component workflows and zero-copy loops:** [[architecture/Workflow Orchestration and Zero-Copy Loops]]
+- **Turn transaction lifecycle:** [[architecture/Turn Transaction Lifecycle]]
+- **Constrained decoding and sampling:** [[architecture/Constrained Decoding and Sampling]]
+- **Multi-model serving and memory admission:** [[architecture/Multi-Model Serving and Admission]]
 - **Execution:** [[execution/Execution Backends]]
 - **EP contract:** [[execution/Execution Provider Contract]]
 - **CPU EP:** [[execution/CPU Execution Provider]]
 - **CUDA EP:** [[execution/CUDA Execution Provider]]
+- **Drift EP:** [[execution/Drift Execution Provider]]
+- **QNN EP and heterogeneous NPU placement:** [[execution/QNN Execution Provider and Heterogeneous NPU Placement]]
 - **Plugin EPs:** [[execution/Plugin Execution Providers]]
+- **Dynamic CUDA plugin:** [[execution/Dynamic CUDA Plugin Architecture]]
 - **Memory:** [[memory/Memory Management for Beginners]]
 - **KV cache virtual memory:** [[memory/Virtual Memory for KV Cache]]
+- **Tiered KV prefix cache:** [[memory/Tiered KV Prefix Cache]]
 - **MoE router skew:** [[memory/MoE Router Skew and Always-On Experts]]
 - **Chat templates:** [[prompting/Chat Templates]]
+- **Tool-call protocols and dialects:** [[prompting/Tool-Call Protocols and Dialects]]
 - **Tracing:** [[observability/Tracing and Profiling]]
 - **Performance engineering:** [[performance/Performance Engineering Playbook]]
 - **Chunked prefill:** [[performance/Chunked Prefill]]
+- **Continuous batching:** [[performance/Continuous Batching]]
+- **Speculative decoding and MTP:** [[performance/Speculative Decoding and MTP]]
 - **API design:** [[api/API Design Principles]]
 - **Contracts:** [[contracts/Runtime Contracts]]
 - **Formal verification:** [[contracts/Formal Verification with TLA+]]
@@ -108,8 +123,8 @@ Every note should:
 
 ## Language
 
-> [!important] Wiki bodies are written in Chinese; titles stay English
-> This wiki's **body text is written in Simplified Chinese**. The following stay
+> [!important] The source wiki is written in Chinese; titles stay English
+> The upstream wiki's **body text is written in Simplified Chinese**. The following stay
 > **in English**:
 >
 > - **Filenames and directory paths** — for example `execution/CUDA Execution Provider.md`
@@ -137,7 +152,8 @@ Every note should:
 
 The `lang` field is used directly by Quartz as the published page's `<html lang>`
 attribute, so it affects real accessibility and search-engine behavior, not just
-metadata. Chinese notes use `lang: zh-CN`.
+metadata. Chinese source notes use `lang: zh-CN`; English translations use
+`lang: en`.
 
 > [!note] Creation and modification dates
 > Obsidian can display the version-controlled `created` and `updated` properties

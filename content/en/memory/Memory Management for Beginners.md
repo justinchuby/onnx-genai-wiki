@@ -13,8 +13,8 @@ status: proposed
 lang: en
 created: 2026-08-17
 updated: 2026-08-19
-translated_from: 5cb64a83377a9003943b20ce57e8aae8cc79f9b0
-translated_at: 2026-08-20
+translated_from: e67b48315839857cf60e7dccd115f1ba708cf60b
+translated_at: 2026-12-18
 ---
 
 # Memory Management for Beginners
@@ -164,12 +164,14 @@ trait VirtualBacking: Send + Sync {
 
 ## What "splitting capabilities" means
 
-The current `DeviceAllocator` combines ordinary allocation, lazy commit/decommit,
-committed-byte queries, mapped-capacity cooperation and shared-prefix methods all
-at once.
+The runtime splits memory responsibilities into independent traits.
+`DeviceAllocator` handles only device identity, ordinary allocation and final
+release of an entire allocation. Lazy commit/decommit and committed-byte queries
+belong to the optional `VirtualBacking` capability. Shared prefixes belong to the
+separate, optional `SharedMapping` capability.
 
-Most ordinary allocators do not support the advanced features and can only rely on
-default implementations. For example:
+Most ordinary allocators do not support advanced features. Relying on default
+implementations for those features can hide this distinction. For example:
 
 ```rust
 fn commit_allocation_range(...) -> Result<()> {
@@ -192,26 +194,28 @@ Here `Ok(())` can have two completely different meanings:
 - only implementations that truly support physical-page sharing provide `SharedMapping`;
 - when a capability is unsupported, return an explicit absence or error rather than a successful no-op.
 
-A conceptual interface might be:
+Capability discovery starts with a reference to the allocator already selected:
 
 ```rust
-trait DeviceMemoryMechanism {
-    fn allocator(&self) -> &dyn DeviceAllocator;
-    fn virtual_backing(&self) -> Option<&dyn VirtualBacking>;
-    fn shared_mapping(&self) -> Option<&dyn SharedMapping>;
+trait DeviceAllocator {
+    fn as_virtual_backing(&self) -> Option<&dyn VirtualBacking>;
+    fn as_shared_mapping(&self) -> Option<&dyn SharedMapping>;
 }
 ```
 
 The caller must handle the fallback explicitly:
 
 ```rust
-let Some(backing) = mechanism.virtual_backing() else {
+let Some(backing) = allocator.as_virtual_backing() else {
     return use_eager_allocation_path();
 };
 ```
 
-This is not an accepted final API; it only illustrates that capabilities should be
-negotiated explicitly.
+Capability coherence is a trusted contract at the raw-pointer allocator
+boundary. Returned capabilities must use the same mechanism and device as the
+allocator, and final release of an entire allocation still goes through
+`DeviceAllocator` or the EP. Rust cannot prove that a malicious wrapper's inner
+objects agree, and runtime identity heuristics are not a safety proof.
 
 ## Why SharedMapping should be separate again
 
@@ -296,6 +300,57 @@ update mapped-zone refund and Governor charge
 RAII is therefore workable, but `Drop` should be responsible for enqueuing, not
 for synchronizing the whole GPU on an arbitrary thread or freeing immediately.
 
+## VMM is CUDA's only built-in mechanism
+
+The **CUDA EP's only built-in device memory mechanism is a VMM arena**. Both the
+old eager `cuMemAlloc` allocator (`CudaDeviceAllocator`) and the
+`ONNX_GENAI_CUDA_VMM` switch between the two mechanisms have been removed.
+
+### What this means
+
+- **VMM is the default.** No environment variable is needed.
+- **There is no silent fallback.** If the driver or device does not support VMM,
+  provider construction fails with the affected device, the original driver
+  message and the limits of support. It does not keep running with an eager
+  allocator outside the ledger, where inference would appear to work while the
+  accounting was wrong.
+- **External allocator injection remains fully supported.** Only the built-in
+  implementation was removed, not the `DeviceAllocator` capability.
+
+### An allocator can still be injected
+
+The `DeviceAllocator` trait is unchanged. Callers that want eager `cuMemAlloc`
+behavior can implement an allocator and inject it:
+
+```rust
+let provider = CudaExecutionProvider::from_config(
+    0,
+    CudaProviderConfig {
+        memory: Some(Arc::new(MyEagerAllocator::new(context))),
+        ..Default::default()
+    },
+)?;
+```
+
+The injected allocator is authoritative: construction only registers the chosen
+allocator. It does not create and retire a built-in arena first. The allocator
+must serve the same device; a mismatch returns an `Err` with device details
+before CUDA is loaded. It cannot be replaced after construction, so issued
+pointers are always reclaimed by their original mechanism.
+
+## Current limits of the built-in VMM arena
+
+These are implementation limits, not tuning knobs. They are useful when
+diagnosing memory issues:
+
+| Item | Value | Explanation |
+|---|---|---|
+| Virtual address reservation | 64 GiB on the standalone path | Uses address space, not device memory. |
+| Physical granularity | 2 MiB | All commits round up to the driver-reported minimum mapping unit. The query is not a capability probe: if the driver rejects it or reports zero, it falls back to 2 MiB. Unsupported devices are detected by `cuMemAddressReserve` at construction. |
+| Retained physical handle pool | 256 MiB by default on standalone/plugin paths and the governor path with dynamic borrowing and return. The governor path without dynamic borrowing enables it only when `ONNX_GENAI_CUDA_PHYSICAL_HANDLE_POOL_BYTES` is a positive byte count. | The environment variable overrides the default rather than enabling the pool. The default-enabled paths retain device memory even without it. The authority owns the pool. Zero or an unparsable value falls back to the path's default rather than creating a zero-sized pool. |
+| Teardown synchronization | Wait for in-flight stream work before releasing handles. | See `deferred_release`. |
+| Device loss | Propagate the driver error without retrying or silently discarding it. | |
+
 ## Why not add `ExecutionProvider::allocator()`
 
 ### An EP may have several memory domains
@@ -303,11 +358,13 @@ for synchronizing the whole GPU on an arbitrary thread or freeing immediately.
 For example device, pinned host, unified memory, workspace arena, weight backing
 and KV backing. A singular getter cannot say which one the caller receives.
 
-### The effective allocator may change
+### The allocator identity must match the allocation
 
-A CUDA EP may first use ordinary `cuMemAlloc` and later install a VMM arena. If
-something caches the old allocator and then uses it to free a pointer created by
-the new allocator, that causes a cross-allocator free.
+The CUDA EP defaults to the built-in VMM arena. Callers can select their own
+allocator during construction via `CudaProviderConfig::memory`; the mechanism's
+identity is fixed after successful construction. Even providers on the same
+device must not use a cached allocator from one provider to free a pointer from
+another. Every release must retain the original allocation's binding identity.
 
 ### A raw allocator makes it easy to bypass the Governor
 
@@ -422,10 +479,10 @@ Holders / Policies
 └── workspace arenas
 ```
 
-The low-level contract fits well in a low-dependency `onnx-runtime-memory-api`:
+The low-level contract fits well in a low-dependency `nxrt-memory-api`:
 
 ```text
-onnx-runtime-memory-api
+nxrt-memory-api
         ▲
         ├── memory-governor
         ├── ep-api
@@ -438,7 +495,7 @@ implementations.
 
 ## Recommended migration order
 
-1. **Extract `onnx-runtime-memory-api`**: a pure move of interfaces and types, with no behavior change.
+1. **Extract `nxrt-memory-api`**: a pure move of interfaces and types, with no behavior change.
 2. **Split capabilities**: a minimal allocator, optional backing, optional shared mapping.
 3. **Establish provider/context pinning**: the context is not destroyed while an allocation is still alive.
 4. **Implement a deferred-free queue**: real release happens only after device work completes.
@@ -448,9 +505,9 @@ implementations.
 
 Each stage should be a PR that can be verified and rolled back independently. Do
 not cram the whole migration into
-[issue #513](https://github.com/justinchuby/onnx-genai/issues/513); that issue's
+[issue #513](https://github.com/justinchuby/nxrt/issues/513); that issue's
 core goal—injecting an allocator without rewriting the entire EP—is already
-achieved through `with_memory(...)`.
+achieved through the `CudaProviderConfig::memory` constructor input.
 
 ## Design invariants
 
@@ -485,5 +542,5 @@ achieved through `with_memory(...)`.
 - [Memory Architecture](../../docs/memory/MEMORY_ARCHITECTURE.md)
 - [Memory Management Model Design](../../docs/memory/MEMORY_MANAGEMENT_MODEL_DESIGN.md)
 - [Weight Offload](../../docs/memory/WEIGHT_OFFLOAD.md)
-- [`DeviceAllocator` implementation](../../crates/onnx-runtime-memory-governor/src/allocator.rs)
-- [`ExecutionProvider` and `DeviceBuffer`](../../crates/onnx-runtime-ep-api/src/provider.rs)
+- [`DeviceAllocator` implementation](../../crates/nxrt-memory-api/src/allocator.rs)
+- [`ExecutionProvider` and `DeviceBuffer`](../../crates/nxrt-ep-api/src/provider.rs)

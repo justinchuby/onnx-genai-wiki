@@ -11,8 +11,8 @@ status: maintained
 lang: en
 created: 2026-08-17
 updated: 2026-08-19
-translated_from: 816700cb27fd08cb694ba2cf57aa83fba6408324
-translated_at: 2026-08-19
+translated_from: 9d54d605230a4d58f4f84825a028fd1e38262991
+translated_at: 2026-12-18
 ---
 
 # Execution Provider Contract
@@ -21,7 +21,7 @@ translated_at: 2026-08-19
 > What must an execution provider promise to the native runtime, and which responsibilities stay outside the EP?
 
 An execution provider turns graph nodes into executable kernels for one device
-class. The shared contract lives in `onnx-runtime-ep-api`; CPU, CUDA and dynamic
+class. The shared contract lives in `nxrt-ep-api`; CPU, CUDA and dynamic
 providers differ in implementation, not in the session's conceptual model.
 
 ## Core lifecycle
@@ -131,9 +131,9 @@ dtype/opset/shape does not prove its entire schema.
 
 ## Formal sources
 
-- [`onnx-runtime-ep-api`](../../crates/onnx-runtime-ep-api/src/lib.rs)
-- [`ExecutionProvider`](../../crates/onnx-runtime-ep-api/src/provider.rs)
-- [`Kernel`](../../crates/onnx-runtime-ep-api/src/kernel.rs)
+- [`nxrt-ep-api`](../../crates/nxrt-ep-api/src/lib.rs)
+- [`ExecutionProvider`](../../crates/nxrt-ep-api/src/provider.rs)
+- [`Kernel`](../../crates/nxrt-ep-api/src/kernel.rs)
 - [`EP_CONFORMANCE.md`](../../docs/execution/EP_CONFORMANCE.md)
 - [`NXRT_ABI.md`](../../docs/architecture/NXRT_ABI.md)
 

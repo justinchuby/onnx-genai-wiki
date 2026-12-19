@@ -10,9 +10,9 @@ tags:
 status: maintained
 lang: en
 created: 2026-08-17
-updated: 2026-08-19
-translated_from: 0199fa1ecdf19a5af2344c9c20ff7938c33ad854
-translated_at: 2026-08-19
+updated: 2026-12-18
+translated_from: 5bad590ae7e80b4a1f63f73e3189e4f7f5042f24
+translated_at: 2026-12-18
 ---
 
 # Inference Request Lifecycle
@@ -61,14 +61,17 @@ sequenceDiagram
 
 Entry points include:
 
-- `onnx-genai-cli` commands and REPL;
-- `onnx-genai-server` OpenAI-compatible routes;
-- the `onnx-genai` Rust facade;
+- `nxrt-cli` commands and REPL;
+- `nxrt-server` OpenAI-compatible routes;
+- the `nxrt` Rust facade;
 - Python and C bindings.
 
-They normalize user input into engine-facing requests. Server routes also handle
-chat templates, tool schemas, response formats, SSE, persistent session IDs, and
-multimodal request parsing.
+These entry points convert user input into a common engine request. The HTTP
+server handles protocol fields, response formats, and session identifiers.
+Model assets supply the chat template and tokenizer; the engine applies the
+template and sets up tool constraints according to the model's declarations
+before proceeding with generation. HTTP and local callers can therefore use the
+same model configuration.
 
 ## 2. Metadata and preprocessing
 
@@ -81,7 +84,7 @@ The model package and inference metadata determine:
 - runtime capabilities and defaults;
 - structured-output and generation options.
 
-Image/audio inputs are transformed by `onnx-genai-preprocess` according to the
+Image/audio inputs are transformed by `nxrt-preprocess` according to the
 declared contract rather than model-name conditionals.
 
 ## 3. Admission and scheduling
@@ -113,7 +116,7 @@ model/backend this may include:
 - request progress and checkpoint information;
 - prefix-cache references.
 
-`onnx-genai-kv` provides page/prefix/tiering mechanisms, while the engine bridges
+`nxrt-kv` provides page/prefix/tiering mechanisms, while the engine bridges
 those semantics to the concrete ORT or native decode representation.
 
 ## 5. Prefill
@@ -145,7 +148,14 @@ For every generated step:
 Speculative decoding inserts a proposer and target verification step. Rejected
 tokens require state rewind; accepted runs advance by more than one token.
 
-## 7. Completion and retention
+## 7. Completion, transaction decisions, and retention
+
+A generation turn can advance model state or be canceled partway through.
+Before commit, work that has not been accepted can be aborted; committed state
+can carry over to the next call. For example, if the client disconnects after
+some output has been committed, failure to deliver the response does not roll
+back the committed KV state. See [[architecture/Turn Transaction Lifecycle]] for
+when commits occur during streaming and when returning a complete turn.
 
 The finish reason may be EOS, stop sequence, length/context limit, cancellation
 or error. After completion, state may be:
@@ -168,11 +178,17 @@ or error. After completion, state may be:
 | Memory growth | [[memory/Memory Management for Beginners]] and memory telemetry |
 | Native differs from ORT | [[execution/Execution Backends]] and parity tests |
 
+## Related notes
+
+- [[architecture/Multi-Model Serving and Admission]]
+- [[architecture/Turn Transaction Lifecycle]]
+- [[memory/Memory Management for Beginners]]
+
 ## Formal sources
 
 - [`README.md`](../../README.md)
-- [`onnx-genai-engine`](../../crates/onnx-genai-engine/src/lib.rs)
-- [`onnx-genai-scheduler`](../../crates/onnx-genai-scheduler/src/lib.rs)
-- [`onnx-genai-kv`](../../crates/onnx-genai-kv/src/lib.rs)
+- [`nxrt-engine`](../../crates/nxrt-engine/src/lib.rs)
+- [`nxrt-scheduler`](../../crates/nxrt-scheduler/src/lib.rs)
+- [`nxrt-kv`](../../crates/nxrt-kv/src/lib.rs)
 - [`docs/genai/SCHEDULING.md`](../../docs/genai/SCHEDULING.md)
 - [`docs/genai/PIPELINE.md`](../../docs/genai/PIPELINE.md)
