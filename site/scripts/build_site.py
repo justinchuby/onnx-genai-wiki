@@ -164,6 +164,8 @@ def build_locale(
             f"{base_path}{locale}/",
             "--site-base",
             base_path,
+            "--landing-source",
+            str(content / "index.md"),
         ],
         cwd=QUARTZ,
     )

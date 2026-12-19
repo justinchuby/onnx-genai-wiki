@@ -10,9 +10,12 @@ from html.parser import HTMLParser
 from pathlib import Path, PurePosixPath
 from urllib.parse import unquote, urljoin, urlparse, urlunsplit
 
+import yaml
+
+from validate_wikilinks import split_frontmatter
+
 SITE_ORIGIN = "https://www.justinchuby.com"
 SITE_HOSTNAME = urlparse(SITE_ORIGIN).hostname
-LANDING_TITLE = "onnx-genai Knowledge Base"
 REQUIRED_PAGE = "README.html"
 
 ALLOWED_EXTERNAL_SCRIPTS = frozenset(
@@ -186,9 +189,22 @@ def validate_runtime_source(
     return found
 
 
+def read_landing_title(source: Path) -> str:
+    try:
+        frontmatter, _ = split_frontmatter(source.read_text(encoding="utf-8"))
+        metadata = yaml.safe_load(frontmatter)
+    except (OSError, UnicodeError, yaml.YAMLError) as exc:
+        raise SystemExit(f"{source}: cannot read landing page frontmatter: {exc}") from exc
+    title = metadata.get("title") if isinstance(metadata, dict) else None
+    if not isinstance(title, str) or not title.strip():
+        raise SystemExit(f"{source}: add a non-empty title to the landing page YAML frontmatter")
+    return title.strip()
+
+
 def validate_landing(
     public: Path,
     base_path: str,
+    expected_title: str,
     documents: dict[Path, PageParser],
     inbound: dict[Path, set[Path]],
     errors: set[str],
@@ -202,8 +218,8 @@ def validate_landing(
         errors.add("public/index.html must be rendered content, not a redirect/noindex stub")
     if not page.has_body or not page.has_article or len(page.article_text) < 100:
         errors.add("public/index.html must contain a substantive rendered article")
-    if page.title != LANDING_TITLE:
-        errors.add(f"public/index.html title is {page.title!r}, expected {LANDING_TITLE!r}")
+    if page.title != expected_title:
+        errors.add(f"public/index.html title is {page.title!r}, expected {expected_title!r}")
     expected = f"{SITE_ORIGIN}{base_path}"
     if not page.canonical or urljoin(expected, page.canonical).rstrip("/") != expected.rstrip("/"):
         errors.add(f"public/index.html canonical URL must resolve to {expected}")
@@ -220,6 +236,12 @@ def main() -> int:
     parser = argparse.ArgumentParser()
     parser.add_argument("public", type=Path)
     parser.add_argument("base_path")
+    parser.add_argument(
+        "--landing-source",
+        type=Path,
+        required=True,
+        help="the locale's source index.md, whose frontmatter title must match the generated page",
+    )
     parser.add_argument(
         "--site-base",
         help=(
@@ -241,6 +263,7 @@ def main() -> int:
         site_base = f"/{stripped}/" if stripped else "/"
     if not base_path.startswith(site_base):
         parser.error(f"base_path {base_path} is not under site base {site_base}")
+    expected_title = read_landing_title(args.landing_source)
     html_files = sorted(public.rglob("*.html"))
     errors: set[str] = set()
     documents: dict[Path, PageParser] = {}
@@ -332,7 +355,7 @@ def main() -> int:
             )
         )
 
-    validate_landing(public, base_path, documents, inbound, errors)
+    validate_landing(public, base_path, expected_title, documents, inbound, errors)
     if errors:
         print("\n".join(sorted(errors)), file=sys.stderr)
         print(f"Found {len(errors)} generated site validation error(s).", file=sys.stderr)

@@ -64,6 +64,8 @@ English, and a reader who wants Chinese is one click away either way.
 
 `quartz.config.yaml` is **generated** from `quartz.config.base.yaml` per locale
 and is not tracked. Edit the base file.
+Each generated locale homepage must match the `title` in that locale's
+`index.md` frontmatter, so renaming a page does not require a build-script edit.
 
 ## Keeping the English edition honest
 

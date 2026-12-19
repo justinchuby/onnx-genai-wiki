@@ -3,6 +3,7 @@ from __future__ import annotations
 import shutil
 import subprocess
 import unittest
+from html import escape
 from pathlib import Path
 
 VALIDATOR = Path(__file__).parents[1] / "validate_site.py"
@@ -18,6 +19,8 @@ class ValidateSiteTest(unittest.TestCase):
     def setUp(self) -> None:
         self.public = TEST_OUTPUT / self._testMethodName / "public"
         self.public.mkdir(parents=True)
+        self.landing_source = self.public.parent / "index.md"
+        self.landing_source.write_text("---\ntitle: Wiki Home\n---\n", encoding="utf-8")
 
     def tearDown(self) -> None:
         shutil.rmtree(TEST_OUTPUT / self._testMethodName)
@@ -27,6 +30,7 @@ class ValidateSiteTest(unittest.TestCase):
     def write_valid_site(
         self,
         *,
+        index_title: str = "Wiki Home",
         index_head: str = "",
         index_article: str | None = None,
         index_extra: str = "",
@@ -35,7 +39,7 @@ class ValidateSiteTest(unittest.TestCase):
     ) -> None:
         article = index_article if index_article is not None else "Knowledge base home. " * 12
         head = (
-            "<head><title>onnx-genai Knowledge Base</title>"
+            f"<head><title>{escape(index_title)}</title>"
             '<link rel="canonical" href="./">'
             f'<link rel="stylesheet" href="{KATEX_STYLE}">'
             f"{index_head}</head>"
@@ -67,31 +71,25 @@ class ValidateSiteTest(unittest.TestCase):
                 encoding="utf-8",
             )
 
-    def run_validator(self) -> subprocess.CompletedProcess[str]:
-        return subprocess.run(
-            ["python3", str(VALIDATOR), str(self.public), "/onnx-genai/"],
-            check=False,
-            capture_output=True,
-            text=True,
-        )
-
-    def run_locale_validator(
-        self, base_path: str = "/onnx-genai/", site_base: str = "/"
-    ) -> subprocess.CompletedProcess[str]:
-        """Validate as if this tree were one locale of a larger site."""
+    def run_validator(self, *args: str) -> subprocess.CompletedProcess[str]:
         return subprocess.run(
             [
                 "python3",
                 str(VALIDATOR),
                 str(self.public),
-                base_path,
-                "--site-base",
-                site_base,
+                "/onnx-genai/",
+                "--landing-source",
+                str(self.landing_source),
+                *args,
             ],
             check=False,
             capture_output=True,
             text=True,
         )
+
+    def run_locale_validator(self, site_base: str = "/") -> subprocess.CompletedProcess[str]:
+        """Validate as if this tree were one locale of a larger site."""
+        return self.run_validator("--site-base", site_base)
 
     def test_a_link_to_the_site_root_is_not_an_escape(self) -> None:
         # The bilingual site publishes each locale under the site base, so a
@@ -249,18 +247,27 @@ class ValidateSiteTest(unittest.TestCase):
         self.assertNotEqual(result.returncode, 0)
         self.assertIn("redirect/noindex stub", result.stderr)
 
-    def test_rejects_wrong_landing_title(self) -> None:
-        self.write_valid_site()
-        index = self.public / "index.html"
-        index.write_text(
-            index.read_text(encoding="utf-8").replace(
-                "onnx-genai Knowledge Base", "README", 1
-            ),
+    def test_accepts_a_renamed_landing_title(self) -> None:
+        self.landing_source.write_text(
+            '---\ntitle: "nxrt: Runtime & Models"\n---\n',
             encoding="utf-8",
         )
+        self.write_valid_site(index_title="nxrt: Runtime & Models")
+        result = self.run_validator()
+        self.assertEqual(result.returncode, 0, result.stderr)
+
+    def test_rejects_wrong_landing_title(self) -> None:
+        self.write_valid_site(index_title="README")
         result = self.run_validator()
         self.assertNotEqual(result.returncode, 0)
-        self.assertIn("title is 'README'", result.stderr)
+        self.assertIn("title is 'README', expected 'Wiki Home'", result.stderr)
+
+    def test_requires_a_title_in_the_source_frontmatter(self) -> None:
+        self.landing_source.write_text("---\nlang: en\n---\n# Wiki Home\n", encoding="utf-8")
+        self.write_valid_site()
+        result = self.run_validator()
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn(f"{self.landing_source}: add a non-empty title", result.stderr)
 
     def test_rejects_wrong_landing_canonical(self) -> None:
         self.write_valid_site()
