@@ -259,6 +259,7 @@ crates/nxrt-bench/examples/native_checkpoint_probe/guard_cuts.rs
 crates/nxrt-bench/examples/native_checkpoint_probe/guard_prompts.rs
 crates/nxrt-bench/examples/native_checkpoint_probe/pipeline.rs
 crates/nxrt-bench/examples/native_checkpoint_probe/serving.rs
+crates/nxrt-bench/examples/native_checkpoint_probe/split_probes.rs
 crates/nxrt-bench/examples/native_checkpoint_probe/weighted_prompts.rs
 crates/nxrt-bench/src/bin/batch_vision.rs
 crates/nxrt-bench/src/bin/bench_decode_gap.rs
@@ -562,6 +563,7 @@ crates/nxrt-engine/src/model_load_control.rs
 crates/nxrt-engine/src/multimodal/audio.rs
 crates/nxrt-engine/src/multimodal/mod.rs
 crates/nxrt-engine/src/multimodal/positions.rs
+crates/nxrt-engine/src/multimodal/windowed_embedding.rs
 crates/nxrt-engine/src/multimodal/windowed_image.rs
 crates/nxrt-engine/src/native_decode/backend.rs
 crates/nxrt-engine/src/native_decode/cpu.rs
@@ -932,10 +934,15 @@ crates/nxrt-ep-ane/src/lower.rs
 crates/nxrt-ep-ane/src/prefill.rs
 crates/nxrt-ep-ane/src/prefill/admission.rs
 crates/nxrt-ep-ane/src/prefill/calibration.rs
+crates/nxrt-ep-ane/src/prefill/multi.rs
 crates/nxrt-ep-ane/src/prefill/norm.rs
 crates/nxrt-ep-ane/src/prefill/packed.rs
 crates/nxrt-ep-ane/src/prefill/pair.rs
 crates/nxrt-ep-ane/src/prefill/residual.rs
+crates/nxrt-ep-ane/src/specialize.rs
+crates/nxrt-ep-ane/src/specialize/regions.rs
+crates/nxrt-ep-ane/src/specialize/tests.rs
+crates/nxrt-ep-ane/tests/graph.rs
 crates/nxrt-ep-ane/tests/transformer.rs
 crates/nxrt-ep-api/AGENTS.md
 crates/nxrt-ep-api/Cargo.toml
@@ -5874,6 +5881,8 @@ docs/archive/architecture/ORT2-IMPL-PLAN.md
 docs/archive/architecture/TRANSITION_PLAN.md
 docs/archive/execution/NATIVE_CUDA_DECODE.md
 docs/archive/execution/design-ep-partial-cuda-graph.md
+docs/archive/model-readiness/GLM_READINESS_GAPS.md
+docs/archive/model-readiness/KIMI_K_READINESS.md
 docs/benchmarks/2026-07-12-JustindeMacBook-Pro-1to1-q4.md
 docs/benchmarks/2026-07-12-JustindeMacBook-Pro-cpu-recipe.md
 docs/benchmarks/2026-07-12-JustindeMacBook-Pro-gqa-fixed.md
@@ -9180,8 +9189,6 @@ docs/memory/VMM_KV_CONTIGUOUS_VA.md
 docs/memory/WEIGHT_OFFLOAD.md
 docs/memory/native-ort-kv-capacity.md
 docs/models/DEEPSEEK_CSA_MTP_RUNTIME.md
-docs/models/GLM_READINESS_GAPS.md
-docs/models/KIMI_K_READINESS.md
 docs/models/PAGED_ATTENTION_AUDIT.md
 docs/models/deepseek-native-status-2026-07-25.md
 docs/models/glm-deepseek-enablement.md
@@ -9970,6 +9977,8 @@ docs/validation/whole-moe-dynamic-capture-20261208/mutable.log.gz
 docs/validation/whole-moe-dynamic-capture-20261208/mutable.trace.json.gz
 docs/validation/whole-moe-dynamic-capture-20261208/verify.py
 examples/README.md
+examples/ane-audio/README.md
+examples/ane-audio/compare.py
 examples/benchmark/compare_oga.ps1
 examples/benchmark/oga_bench.py
 examples/benchmarks/cpu-native-vs-ort-sweep.md
@@ -10397,6 +10406,7 @@ tests/fixtures/gguf_decoder_bare_source.rs
 tests/fixtures/gguf_decoder_recipe_source.rs
 tests/fixtures/gguf_k_blocks.rs
 tests/fixtures/gguf_q4_q5_blocks.rs
+tests/fixtures/gguf_windowed_image.rs
 tests/fixtures/invalid_metadata.yaml
 tests/fixtures/llama-ngram-map-oracle.README.md
 tests/fixtures/llama-ngram-map-oracle.json
