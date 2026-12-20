@@ -91,9 +91,10 @@ flowchart TB
 - **QDQ 与 LPBQ 融合（`lowering/qdq_fusion.rs`）**:识别标准 `DequantizeLinear(INT4/UINT4/INT8, block_size=32) -> MatMul` 及其全 QDQ `uint16` 残差路径。在符合条件的 HTP 配置下会尝试映射为 QNN 低比特块量化（LPBQ，`QNN_QUANTIZATION_ENCODING_BLOCKWISE_EXPANSION`）并通过 `backendValidateOpConfig` 校验；当后端或配置不支持 LPBQ 时，会回退到其他支持的量化编码或显式反量化路径。
 - **运行时 A16/W8 权重**:对逐张量全 QDQ，若 `[N,K]` 有符号 INT8 权重是无初始化值的图输入，且 `DQ -> Transpose(perm=[1,0]) -> MatMul -> Q` 的转置结果和浮点乘积均不对外可见，则可用一个经过后端校验的 `qti.aisw::MatMul(transpose_in1=true)`。权重保留为 `APP_WRITE` 输入，不做主机转置或静态缓存；此路径不启用运行时 INT4。
 - **HTP 的有符号分块权重与 FP16 运算**:仅在显式选择 `HtpPrecision::Float16` 时，对图中已声明为 FP16 的静态 MatMul 尝试 `BW_FLOAT_BLOCK`。输入和输出须已有逐张量 INT16/UINT16 QDQ、FP16 scale 和有限的 FP16 反量化范围。权重必须沿收缩轴 K 整块量化，保留每个 INT8 或 INT4 系数、分块 scale 和 `offset = -zero_point`。INT4 优先使用通过验证的精确 LPBQ；否则按 ONNX 的低半字节优先顺序解包到有符号字节，不重新量化。HTP 将激活反量化后执行 FP16 MatMul，再按图中原有编码量化输出；不是 W4A16 或 W8A16 整数运算。只有 QAIRT 校验通过才使用该路径；默认精度、Adreno 和未通过验证时的回退路径不变。
-- **Attention 与多模态降级（`lowering/attention.rs`、`lowering/multimodal.rs`）**:将标准 opset 23–29 `Attention` 与多模态视觉/音频子图分解为 QNN HTP/GPU 原生算子微计划（`LoweredTensor::OnnxValue` / `Internal` / `StaticConstant`）。
+- **Attention 与多模态降级（`lowering/attention.rs`、`lowering/multimodal.rs`）**:将标准 opset 23–29 `Attention` 与多模态视觉/音频子图分解为 QNN HTP/GPU 原生算子微计划（`LoweredTensor::OnnxValue` / `Internal` / `StaticConstant`）。静态卷积权重在编译时重排，按连续字节段复制，不重新量化。
 - **标量广播**:对于输出不是标量的逐元素运算，QNN 可将不可覆盖的标量常量绑定为单元素向量。ONNX 图中的原始形状和其他消费者不变。
 - **子图发现与凸分区（`partition.rs`、`provider.rs`）**:原生 QNN EP 在自己的图编译 pass 中通过 `backendValidateOpConfig` 验证候选算子并执行无环凸（convex）子图切分（把整个子图折叠为 `QNN_FUSED_OP`）；在单节点 `supports_op` 查询中仅识别已折叠的 QNN 融合节点，其余节点交由 CPU 回退或拒绝。
+- **编译期边界**:一次索引图端口顺序和子图捕获关系；分区同时遵循显式输入和词法捕获依赖，不跨 CPU 子图形成环。只有不可覆盖的初始化值能转成 QNN 静态常量；仅能使用静态常量的降级不得把默认输入当成常量。编译器在创建 QNN 图前检查同一张量的编码是否一致。
 - **混合放置**:`with_host_fallback` 允许按调用方指定的优先级串联 HTP、Adreno 和 CPU。已编译分区只由其创建者执行，后续 EP 只认领剩余算子；如果显式选择的后端无法初始化，不把它记作 CPU 上的成功。`native_checkpoint_probe --qnn htp|gpu|htp-gpu QAIRT_LIBRARY_DIRECTORY` 用完整已准入的 GGUF 与 Native 解码器验证这条路径，并输出各后端实际编译的分区数。
 
 ### 2. HTP 硬件调优与 `rpcmem` 注册暂存缓冲
@@ -169,8 +170,8 @@ Windows ARM64 上可显式调用 `QnnSharedContext::from_mapped_binary_file(runt
 使用 ORT 后端时，QNN 插件的库路径、设备和 provider options 通过通用插件语法配置，替代原先逐项设置的 QNN 环境变量。例如在 PowerShell 中：
 
 ```powershell
-$env:ONNX_GENAI_EP = 'plugin:C:\qnn\onnxruntime_providers_qnn.dll|device=NPU|opt.backend_path=C:\qnn\QnnHtp.dll|opt.htp_performance_mode=burst'
-$env:ONNX_GENAI_ORT_SESSION_OPTIONS = 'session.disable_cpu_ep_fallback=1,ep.context_enable=1,ep.context_file_path=C:\qnn\model_ctx.onnx,ep.context_embed_mode=1'
+$env:NXRT_EP = 'plugin:C:\qnn\onnxruntime_providers_qnn.dll|device=NPU|opt.backend_path=C:\qnn\QnnHtp.dll|opt.htp_performance_mode=burst'
+$env:NXRT_ORT_SESSION_OPTIONS = 'session.disable_cpu_ep_fallback=1,ep.context_enable=1,ep.context_file_path=C:\qnn\model_ctx.onnx,ep.context_embed_mode=1'
 ```
 
 使用 `opt.<key>` 传入 QNN provider options，比如 `backend_type`、`vtcm_mb`、`htp_arch`、`soc_model` 和 `device_id`；`backend_path` 和 `backend_type` 二选一。第二行仅在需要配置 ORT 的节点回退或 EPContext 导出时使用；禁止节点回退不会取消显式添加的整会话 CPU 备选项。Rust 调用方可以直接设置 `SessionOptions.session_config_entries`。`qnn` 简写仍尝试加载当前目录中的平台默认插件并选择 NPU/HTP；自定义路径请用 `plugin:`。原生 `nxrt-ep-qnn` 的 `QnnConfig` 不受影响。

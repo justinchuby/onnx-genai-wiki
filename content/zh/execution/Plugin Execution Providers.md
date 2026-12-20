@@ -12,7 +12,7 @@ tags:
 status: maintained
 lang: zh-CN
 created: 2026-08-17
-updated: 2026-12-18
+updated: 2026-12-19
 ---
 
 # Plugin Execution Providers
@@ -27,6 +27,10 @@ updated: 2026-12-18
 |---|---|
 | Rust `ExecutionProvider` trait | 进程内的原生 nxrt EP 契约 |
 | ORT plugin-EP C ABI + 版本化 `nxrt_ep_query_extensions_v1` 扩展 | 导出/加载树外(out-of-tree)与第一方动态库 EP，同时兼容标准 ORT plugin 协议与 nxrt 原生扩展能力 |
+
+兼容 ORT 插件协议，不等于原生 nxrt 必须加载 ONNX Runtime。`nxrt-api` 提供共享的
+Rust 线协议声明，`nxrt-ep-api` 实现原生宿主侧适配。原生宿主和插件构建不需要 ORT
+SDK、运行库或现场生成绑定；用 ONNX Runtime 做参考验证时，才另行加载它的运行库。
 
 ## 宿主决定放置，插件执行接手的图
 

@@ -13,31 +13,37 @@ tags:
 status: maintained
 lang: zh-CN
 created: 2026-12-16
-updated: 2026-12-16
+updated: 2026-12-19
 ---
 
 # Tool-Call Protocols and Dialects
 
 > [!summary] 回答的问题
-> `nxrt` 如何在不按模型族名做硬编码猜测、不引入多解析器试探回退的前提下，通过版本化元数据扩展覆盖 13 种工具调用线协议，并保证流式输出、约束解码与多轮历史回喂的严格一致？
+> 模型用什么格式发出工具调用？nxrt 如何选定协议、验证输出，并在下一轮把调用和结果交还给模型？
 
-## 一、核心原则：零试探的精确协议选择
+## 一、生成前选定工具协议
 
-在开放模型生态中，不同模型在训练时使用了截然不同的工具调用文本信封（JSON 标签、XML 参数标签、通道帧、Python 表达式等）。如果服务端在解码后再用多个正则或解析器轮流试探，会带来两类问题：普通回答中偶然出现的示例文本可能被误判成工具调用；而真正畸形的调用信封会被下一个解析器吞掉，导致静默丢失或难以排障。
+有的模型用 JSON 表达工具名和参数，有的用 XML 标签、通道标记或类似 Python 的语法。
+同样一段文本在一种协议里可能是调用，在另一种协议里只是普通回答。nxrt 在生成前选定
+一个版本化协议；出现不完整或不合法的调用时，由该协议报告问题。
 
-`nxrt` 将工具调用协议建模为**版本化、与传输层无关的元数据契约**（`crates/nxrt-metadata/src/tool_protocol.rs` 与 `extensions.rs`）：
+HTTP 层读写 API 消息，`nxrt-serving` 根据已选协议准备模板、历史和输出约束。
+引擎在一轮生成中使用协议解析器验证输出，然后将正文和工具调用交给接口层发布。
 
 ```mermaid
 flowchart LR
-    PKG["模型包 package.tool_protocol<br/>或 GGUF chat_template 自动探测"]
-    PKG -->|"精确 identity@version"| PROTO["ToolProtocol 枚举 (13 种)<br/>零回退 · 唯一解析器"]
-    PROTO --> REQ["Server 请求渲染与语法选择<br/>nxrt-server/src/tool_protocol.rs"]
-    PROTO --> STREAM["Engine 增量流式分类<br/>ToolParseOutcome + content_prefix_before_envelope"]
-    PROTO --> HIST["多轮历史 tool_calls 回喂<br/>对象视图 vs JSON 字符串"]
+    PKG["模型包声明或裸 GGUF 模板"]
+    PKG -->|"identity@version"| PROTO["选定工具协议"]
+    REQ["API 请求和对话历史"] --> PREP["Serving 准备模板、历史与约束"]
+    PROTO --> PREP
+    PROTO --> TURN["Engine 验证生成输出"]
+    PREP --> TURN --> OUT["接口层发布正文和工具调用"]
 ```
 
-- **显式声明优先**：标准模型包在 `metadata.json` 中通过 `package.tool_protocol` 声明唯一的 `(identity, version)`（全部登记在 `ExtensionSurface::ToolProtocol`，属于 `FallbackClass::SemanticRequired`）。运行时在读取任何生成文本之前即选定唯一解析器。
-- **自包含 GGUF 模板推导**：对于不带外部 `metadata.json` 的裸 `.gguf` 模型，`prepared_import.rs` 同时读取 `tokenizer.chat_template` 与 `tokenizer.chat_template.tool_use`（经 `ChatTemplate::with_tool_source` 附加工具专用模板）。推导协议时，`ToolProtocol::from_chat_template_source()` 若检测到 `tokenizer.chat_template.tool_use` 存在则**仅以该工具模板作为唯一探测输入**（未匹配时不回退到基础模板）；仅在缺少 `tool_use` 模板时才检查基础 `tokenizer.chat_template`。
+- **模型包**：在 `package.tool_protocol` 中声明准确的 `identity` 和 `version`。
+  使用运行时不支持的协议时，工具调用不能按另一种格式继续。
+- **裸 GGUF**：有 `tokenizer.chat_template.tool_use` 时，只从工具专用模板识别协议，
+  即使没有匹配也不改查基础模板。没有工具专用模板时，才检查 `tokenizer.chat_template`。
 
 ## 二、13 种已注册 `ToolProtocol` 与线格式总览
 
@@ -47,15 +53,15 @@ flowchart LR
 | `TaggedFunctionXmlV1` | `tagged-function-xml@v1` | `<tool_call><function=fn><parameter=k>v</parameter></function></tool_call>` | 是 |
 | `SeedFunctionXmlV1` | `seed-function-xml@v1` | `<seed:tool_call><function=fn>...</function></seed:tool_call>` | 是 |
 | `GlmArgXmlV1` | `glm-arg-xml@v1` | `<tool_call>fn<arg_key>k</arg_key><arg_value>v</arg_value></tool_call>` | 是 |
-| `Gemma4CallV1` | `gemma4-call@v1` | `<|tool_call>call:fn{k:<|"|>v<|"|>}<tool_call|>` | 是 |
-| `HarmonyCallV1` | `harmony-call@v1` | `<|channel|>commentary to=functions.fn ... <|message|>{...}<|call|>` | 是 |
+| `Gemma4CallV1` | `gemma4-call@v1` | `<\|tool_call>call:fn{k:<\|"\|>v<\|"\|>}<tool_call\|>` | 是 |
+| `HarmonyCallV1` | `harmony-call@v1` | `<\|channel\|>commentary to=functions.fn ... <\|message\|>{...}<\|call\|>` | 是 |
 | `MistralToolCallsV1` | `mistral-tool-calls@v1` | `[TOOL_CALLS][{...}]` 或 Mistral 3/4 `[TOOL_CALLS]fn[ARGS]{...}` | 是 |
 | `DeepSeekToolCallsV1` | `deepseek-tool-calls@v1` | `<｜tool▁calls▁begin｜><｜tool▁call▁begin｜>...<｜tool▁call▁end｜><｜tool▁calls▁end｜>`（亦支持单调用形式） | 是 |
-| `GraniteToolCallV1` | `granite-tool-call@v1` | `<|tool_call|>[{...}]` 或 `<|tool_call|>{...}` | 是 |
-| `PythonicCallV1` | `pythonic-call@v1` | `<|tool_call_start|>[fn(k="v")]<|tool_call_end|>`、`<|python_tag|>...` 或 `[fn(...)]` | 是 |
+| `GraniteToolCallV1` | `granite-tool-call@v1` | `<\|tool_call\|>[{...}]` 或 `<\|tool_call\|>{...}` | 是 |
+| `PythonicCallV1` | `pythonic-call@v1` | `<\|tool_call_start\|>[fn(k="v")]<\|tool_call_end\|>`、`<\|python_tag\|>...` 或 `[fn(...)]` | 是 |
 | `AtemXmlV1` | `atem-xml@v1` | `<atem:invoke ...><atem:parameter ...>...</atem:parameter></atem:invoke>` | 否 |
-| `FunctionKeyJsonV1` | `function-key-json@v1` | `<|tools_prefix|>[{"fn":{...}}]`（可选尾标 `<|tools_suffix|>`，裸 JSON 与非数组顶层对象均拒绝） | 是 |
-| `ChannelXmlV1` | `channel-xml@v1` | `<|channel_start|>tools<|content|><toolcalls>...</toolcalls>`（需显式 `ChannelXmlCursor`） | 经 `ChannelXmlCursor` 分通道消费 |
+| `FunctionKeyJsonV1` | `function-key-json@v1` | `<\|tools_prefix\|>[{"fn":{...}}]`（可选尾标 `<\|tools_suffix\|>`，裸 JSON 与非数组顶层对象均拒绝） | 是 |
+| `ChannelXmlV1` | `channel-xml@v1` | `<\|channel_start\|>tools<\|content\|><toolcalls>...</toolcalls>`（需显式 `ChannelXmlCursor`） | 经 `ChannelXmlCursor` 分通道消费 |
 
 > [!important] 特殊 token 保留契约 (`syntax_markers`)
 > 每种协议都通过 `ToolProtocol::syntax_markers()` 显式列出必须穿透分词器解码的分隔符（如 `<|tool_call>`、`<|call|>`、`[TOOL_CALLS]`、`<｜tool▁call▁begin｜>`）。这些标记若在 `decode` 阶段被 `skip_special_tokens` 剥离，解析器将永远无法识别信封。
@@ -98,7 +104,9 @@ flowchart LR
 
 ### 1. 强制 `tool_choice` 与 `response_format` 的协调
 
-在 `crates/nxrt-server/src/tool_protocol.rs` 与 `routes/completions.rs` 中，工具调用与结构化输出语法的协调需区分“采样器约束”与“解析器是否允许工具调用”两个层面（参见 [[architecture/Constrained Decoding and Sampling]]）：
+`nxrt-serving` 根据 `tool_choice`、`response_format` 和协议准备请求。
+采样器约束决定生成时能选哪些 token；引擎里的解析器仍要判断产生的工具调用是否合法。
+参见 [[architecture/Constrained Decoding and Sampling]]：
 
 - **`TaggedJsonV1` 与 `AtemXmlV1`**：当 `tool_choice` 强制指定工具调用时，动态合成协议对应的 Lark/JSON 语法约束（如 `<tool_call>\n{...}\n</tool_call>`）交由引擎采样器强制执行。
 - **`FunctionKeyJsonV1`**：当请求同时携带结构化 `response_format` schema 时，优先保留该响应约束并**禁用工具调用**（即使 `tool_choice = "required"` 也不切换为工具语法）；未带冲突响应 schema 时才施加自身的工具语法约束。
@@ -107,15 +115,15 @@ flowchart LR
 
 ### 2. 多轮对话历史中的 `function.arguments` 表示
 
-OpenAI 兼容请求中的历史 `assistant.tool_calls[].function.arguments` 是 JSON 字符串，但不同模型的 Jinja 模板对 `arguments` 的期望类型不同（`crates/nxrt-server/src/routes/completions.rs`）：
+OpenAI 兼容请求把历史 `assistant.tool_calls[].function.arguments` 作为 JSON 字符串传入。
+共用的提示准备逻辑会按协议把它交给模板：
 
 - **`FunctionKeyJsonV1` 与 `DeepSeekToolCallsV1`**：直接保留序列化后的 JSON 字符串形式传入模板，匹配其原生模板对字符串化参数的拼接假设；
-- **其余协议**：经 `template_tool_calls()` 解析为 JSON 对象视图，供常规 Hugging Face / GGUF Jinja 模板按字典遍历渲染。
+- **其余协议**：能解码为 JSON 对象的参数转成对象，便于模板按键遍历；其他值不强行转换。
 
 ## 形式化来源
 
-- `crates/nxrt-metadata/src/tool_protocol.rs` — `ToolProtocol` 枚举、边界常数、模板自动探测与流式/终态解析入口
-- `crates/nxrt-metadata/src/tool_protocol/{gguf_dialects,tagged_function_xml,channel_xml,function_key}.rs` — 各类线协议解析器与安全前缀实现
-- `crates/nxrt-metadata/src/extensions.rs` & `docs/genai/METADATA_EXTENSION_REGISTRY.md` — 13 项 `ToolProtocol` 扩展注册表
-- `crates/nxrt-server/src/{tool_protocol.rs,routes/completions.rs}` — 请求渲染、`ToolOutputConstraint` 约束协调与多轮历史回喂
+- [元数据扩展注册表](../../docs/genai/METADATA_EXTENSION_REGISTRY.md) — 协议名和版本
+- [版本化工具调用协议](../../docs/genai/INFERENCE_METADATA_DECISIONS.md#151-versioned-tool-call-protocol) — 模型如何声明协议以及运行时如何使用它
+- [Rust 服务 API](../../docs/RUST_SERVING.md) — 请求准备、引擎执行与传输层的分工
 - 相关笔记：[[prompting/Chat Templates]] · [[architecture/Constrained Decoding and Sampling]] · [[architecture/GGUF and Mobius Graph Construction]] · [[architecture/Turn Transaction Lifecycle]]

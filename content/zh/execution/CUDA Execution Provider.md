@@ -10,7 +10,7 @@ tags:
 status: maintained
 lang: zh-CN
 created: 2026-08-17
-updated: 2026-12-18
+updated: 2026-12-19
 ---
 
 # CUDA Execution Provider
@@ -81,6 +81,10 @@ CUDA 操作是异步的。EP 负责管理:
 例如，KV 缓冲区可以预留固定容量，但注意力仍只读取掩码划出的有效历史。对支持这种
 绑定的注意力内核，有效长度增加不必改变缓冲区的地址或物理形状，因此注意力也能留在
 回放图里。依赖逐步变化的缓存形状的路径则可能需要单独执行。
+
+直接加载 GGUF 时默认使用的 FP16 图内 K/V 也可以走固定容量回放路径。存储精度本身
+不会阻止捕获；缓存绑定、有效长度和其余算子仍须满足回放条件。图内存储与主机分页
+镜像的精度分别设置，见 [[architecture/GGUF and Mobius Graph Construction]]。
 
 排查时同时看 `captures`、`replays` 和 `fallbacks`：尝试捕获与实际回放是两回事。
 [CUDA 图捕获指南](../../docs/execution/CUDA_GRAPH_CAPTURE.md#fixed-capacity-attention)

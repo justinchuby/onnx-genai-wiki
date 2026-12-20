@@ -13,7 +13,7 @@ tags:
 status: maintained
 lang: zh-CN
 created: 2026-12-16
-updated: 2026-12-18
+updated: 2026-12-19
 ---
 
 # GGUF and Mobius Graph Construction
@@ -58,6 +58,18 @@ Mobius 以 ONNX opset 29 为主要目标。`pkg.gguf` 用模型内置函数给�
 投影、行查找和专家路径提供可识别的边界。能识别它们的 EP 可以融合执行；支持相应
 ONNX 算子的运行时也可以展开其中的函数体。另一个域 `ai.ggml` 表示某些 ggml 操作
 自身的语义，例如递归更新或稀疏索引。两者都不同于某个 EP 在编译阶段生成的私有节点。
+
+## KV 缓存的两种精度设置
+
+直接加载裸 GGUF 时，图里的注意力 K/V 和主机上的分页 KV 镜像现在都默认使用 FP16，
+但两者可以分别设置。`--gguf-kv-storage` 决定导入时构建的图用什么类型保存 K/V；
+`--kv-cache-dtype` 决定主机分页镜像用什么类型保存数据。要在 `nxrt serve` 中恢复
+原先的 FP32 存储，两个选项都设为 `f32`。
+
+同样数量的 K/V 元素用 FP16 保存时，数据本身只占 FP32 的一半字节；这不等于整个
+进程的内存减半，也不代表模型推理更快。这组默认值不改已有 ONNX 图声明的端口类型。
+另有显式启用的窗口化图像路径，要求图中的 K/V 使用 FP32 追加存储。参见
+[GGUF 导入与资源设置](../../docs/BARE_GGUF_IMPORT.md#resources)。
 
 ## 直接加载与导出如何选择
 

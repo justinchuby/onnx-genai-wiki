@@ -376,7 +376,7 @@ ruleset 里**去掉**一个 required 检查则从仓库内部看不见——这�
 | 平台 | Windows 的路径/加载器行为 |
 | 架构 | ARM64 汇编或 target-feature 选择 |
 | 原生依赖 | ORT、`libclang`、C/C++ 绑定或插件加载器 |
-| feature 集合 | 默认构建对比 `cuda`/`native-backend` |
+| feature 集合 | 默认构建对比 `native-cuda`/`--no-default-features` |
 | 硬件 | 编译成功但设备执行失败 |
 | 环境 | 下载的产物、缓存或 runner 容量 |
 
