@@ -19,7 +19,7 @@ updated: 2026-12-19
 # Dynamic CUDA Plugin Architecture
 
 > [!summary] 回答的问题
-> 为什么将 `nxrt-ep-cuda` 封装为按需加载的动态插件 `nxrt-ep-cuda-plugin`，以及宿主与插件如何在不静态链接 CUDA 的前提下保证配置隔离、显存生命周期与 CUDA Graph 回放安全？
+> 为什么按需加载 `nxrt-ep-cuda` 动态插件，以及宿主与插件如何在不静态链接 CUDA 的前提下保证配置隔离、显存生命周期与 CUDA Graph 回放安全？
 
 ## 一、为什么要摆脱对 `nxrt-ep-cuda` 的静态链接
 
@@ -34,16 +34,15 @@ updated: 2026-12-19
    feature 透传成本。
 
 解法是把**纯数据策略与契约**留在轻量共享层 `nxrt-ep-api::offload`（零 CUDA 依赖），
-将动态加载路径上的 CUDA 实现封装进单一动态库 `nxrt-ep-cuda-plugin`（`cdylib`），
-由宿主按需 `dlopen` 发现并协商能力（`nxrt-python` 已彻底移除对 `nxrt-ep-cuda`
-的静态依赖；`nxrt-session/cuda` 与 `nxrt-engine/native-cuda` 启用时仍静态链接
-`nxrt-ep-cuda`，为现有内置 CUDA 路径提供实现）。
+将动态加载路径上的 CUDA 实现封装进单一动态库 `nxrt-ep-cuda`（`cdylib`），
+由宿主按需加载并协商能力。Python、Session 和 Engine 的生产构建均通过插件访问 CUDA EP。
+Rust 测试可以直接链接内核实现。
 
 ```mermaid
 flowchart TB
     HOST[Host crates<br/>nxrt-python · nxrt-session · nxrt-engine]
     API[nxrt-ep-api<br/>offload 纯数据类型 + abi::extensions]
-    PLUGIN[nxrt-ep-cuda-plugin cdylib<br/>CreateEpFactories · ReleaseEpFactory · nxrt_ep_query_extensions_v1]
+    PLUGIN[nxrt-ep-cuda cdylib<br/>CreateEpFactories · ReleaseEpFactory · nxrt_ep_query_extensions_v1]
     ADAPTER[nxrt-ep-plugin<br/>ORT C ABI 导出与 ExportedFactory 生命周期]
     CUDA[nxrt-ep-cuda<br/>CudaRuntime · kernels · weight_paging · CudaGraphLifecycle]
 
@@ -72,7 +71,7 @@ flowchart TB
 
 ## 三、在 ORT Plugin ABI 之上叠加版本化 V1 扩展
 
-`nxrt-ep-cuda-plugin` 并不发明一套平行于 ORT 的基础插件协议，而是继续导出标准
+`nxrt-ep-cuda` 并不发明一套平行于 ORT 的基础插件协议，而是继续导出标准
 ORT 入口（`CreateEpFactories` / `ReleaseEpFactory`），再以 `nxrt_ep_query_extensions_v1`
 作为权威扩展发现入口返回 `NxrtEpExtensionsV1` 能力表（部分历史或直调符号如
 `nxrt_ep_configure_v1`、`nxrt_ep_create_configured_factory_v1` 也单独导出）。
@@ -191,7 +190,7 @@ C 调用方完全可能把 `malloc` 出来的未初始化内存传给 `rt_copy_t
 ## 五、哪些路径已经可以使用
 
 显式 `--device cuda[:N]` 和原生 Session 显式选择 CUDA 时走严格设备插件。原生 Session
-的通用 GPU 选择仍走内置 CUDA EP。另有经主机缓冲区中转的插件路径；加载动态库本身
+的通用 GPU 选择也走同一路径。Engine 自动探测和模型声明的 CUDA 分区通过插件执行，经主机缓冲区中转。加载动态库本身
 不代表解码状态可以一直留在设备上。
 
 对于兼容的自定义原生解码器，Rust 调用方可以显式选择
@@ -212,7 +211,7 @@ C 调用方完全可能把 `malloc` 出来的未初始化内存传给 `rt_copy_t
 - [`nxrt_ep_extensions.h`](../../crates/nxrt-ep-api/include/nxrt_ep_extensions.h)
 - [`nxrt-ep-api::abi::extensions`](../../crates/nxrt-ep-api/src/abi/extensions.rs)
 - [`nxrt_session::plugin_interop::cuda`](../../crates/nxrt-session/src/plugin_interop/cuda.rs)
-- [`nxrt-ep-cuda-plugin`](../../crates/nxrt-ep-cuda-plugin/src/lib.rs)
+- [`nxrt-ep-cuda`](../../crates/nxrt-ep-cuda/src/plugin.rs)
 
 ## 相关笔记
 

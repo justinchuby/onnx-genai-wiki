@@ -91,7 +91,7 @@ flowchart TD
 | 已放置的图如何编译和执行 | `crates/nxrt-executor` |
 | 张量、设备绑定和缓冲区的生命周期 | `crates/nxrt-tensor` |
 | execution-provider 契约 | `crates/nxrt-ep-api` |
-| 设备内核与插件 | 按设备查找 `nxrt-ep-cpu`、`nxrt-ep-cuda`、`nxrt-ep-amdgpu`、`nxrt-ep-qnn` 或 `nxrt-ep-drift-plugin`。见 [[execution/Execution Backends]] |
+| 设备内核与插件 | 按设备查找 `nxrt-ep-cpu`、`nxrt-ep-cuda`、`nxrt-ep-amdgpu`、`nxrt-ep-qnn` 或 `nxrt-ep-drift`。见 [[execution/Execution Backends]] |
 | plugin EP 导出与互操作 | `crates/nxrt-ep-plugin`、`nxrt-ep-api::abi::extensions` |
 | 内存治理或虚拟内存 | `crates/nxrt-memory-governor`、`crates/nxrt-virtual-memory`。见 [[memory/Memory Management for Beginners]] |
 | 追踪与性能分析 | `crates/nxrt-tracer` 与 engine 的 `runtime_trace` |

@@ -115,10 +115,10 @@ flowchart TB
 | `nxrt-ep-api` | 定义 EP、内核和权重共享的公共契约 |
 | `nxrt-ep-ops` | 供多个 EP 复用的可移植算子实现，例如读取张量形状的 Host 内核 |
 | `nxrt-ep-cpu` | CPU EP 与 kernel（另有动态插件封装 `nxrt-ep-cpu-plugin`） |
-| `nxrt-ep-cuda` | CUDA EP、kernel、graph capture 与设备执行（另有动态插件封装 `nxrt-ep-cuda-plugin`） |
-| `nxrt-ep-amdgpu` | Linux 上的 AMD GPU 执行，通过 `nxrt-ep-amdgpu-plugin` 动态加载 |
+| `nxrt-ep-cuda` | CUDA 动态插件，包含算子、图捕获与设备执行 |
+| `nxrt-ep-amdgpu` | Linux AMD GPU 动态插件，包含 HIP 与 MIGraphX 实现 |
 | `nxrt-ep-qnn` | Qualcomm QAIRT/QNN 执行，覆盖 HTP NPU 和 Adreno GPU |
-| `nxrt-ep-drift-plugin` | 把支持的图编译到 ML Drift 后端，包括 Metal、OpenCL、OpenGL ES 和 WebGPU |
+| `nxrt-ep-drift` | 把支持的图编译到 ML Drift 后端，包括 Metal、OpenCL、OpenGL ES 和 WebGPU |
 | `nxrt-ep-plugin` | 多个动态插件共享的 ORT C ABI 导出适配层 |
 
 CPU 和 Drift 插件也能复用 Executor 来运行由插件认领的子图。插件已经为这段图提供了
@@ -132,7 +132,7 @@ CPU 和 Drift 插件也能复用 Executor 来运行由插件认领的子图。�
 | `nxrt-memory*` | 内存规划、虚拟内存、CUDA 内存（含 GPU 设备能力探测）与治理 |
 | `nxrt-ort-sys` | 底层 ORT C 头文件绑定（`bindgen`/`libclang`）与动态库加载（独占 `OrtSearchEnv`） |
 | `nxrt-qnn-sys` | Qualcomm QAIRT/QNN C API v2.x 底层绑定（供 `nxrt-ep-qnn` 动态加载使用，零 SDK 编译依赖） |
-| `nxrt-mldrift-sys` | MLDrift C/C++ 编译运行时底层绑定（供 `nxrt-ep-drift-plugin` 使用） |
+| `nxrt-mldrift-sys` | MLDrift C/C++ 编译运行时底层绑定（供 `nxrt-ep-drift` 使用） |
 | `nxrt-cuda-version-guard` | CUDA 绑定版本选择守卫与共享库发现表 |
 | `nxrt-tracer` | 运行时追踪与兼容 Perfetto 的 event |
 | `nxrt-comm` | 分布式通信与 buffer 所有权 |

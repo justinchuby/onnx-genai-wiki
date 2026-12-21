@@ -114,7 +114,7 @@ flowchart TB
 | 声明式识别 | `nxrt-ir::pattern` | 编译不可变 `Pattern`，通过 `MatchSession` 校验拓扑、模式中声明的 dtype/shape/literal 约束与所选 `BoundaryPolicy`，并返回命名值/属性/子图捕获 |
 | 规则绑定与遍历锚点 | `nxrt-optimizer::recognition` | `RecognitionRule::parse` / `from_pattern` 绑定目标模式与遍历锚点，供共享和私有优化 pass 复用 |
 | 可移植入口降级与标准融合（设备无关） | `nxrt-optimizer::{microsoft_lowering,standard_fusion}` | `MicrosoftDomainLowering` 将 16 个等价的入口 `com.microsoft` opset-1 算子降级为标准 `ai.onnx`（opset 13–29）或 `pkg.torch.aten`（opset 1，`Inverse -> linalg_inv`）；随后 `StandardOpFusion` 将分解后的标准子图重写为标准 `ai.onnx` opset 17–29 融合算子，均由 `OptimizationLevel::All`（session 默认）与 `onnx-torch-importer` 默认启用 |
-| 重写资格校验与私有融合 | 各 EP（如 `nxrt-ep-cpu`、`nxrt-ep-cuda`、`nxrt-ep-drift-plugin`） | 检查模式未表达的数值语义、广播/对齐、设备放置与内核能力准入，再调用 `Graph` 受控变更原语替换为私有融合算子（如 `pkg.nxrt._private` / `pkg.nxrt._private.drift`） |
+| 重写资格校验与私有融合 | 各 EP（如 `nxrt-ep-cpu`、`nxrt-ep-cuda`、`nxrt-ep-drift`） | 检查模式未表达的数值语义、广播/对齐、设备放置与内核能力准入，再调用 `Graph` 受控变更原语替换为私有融合算子（如 `pkg.nxrt._private` / `pkg.nxrt._private.drift`） |
 
 ### 4. 标准 ONNX Opset 17–29 融合（`StandardOpFusion`）
 
