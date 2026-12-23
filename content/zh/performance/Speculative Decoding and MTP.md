@@ -128,7 +128,9 @@ GGUF MTP 将配套侧车加载到与主干相同的执行设备。它在主干�
   （典型示例为 5 层）预分配的固定容量 SWA 环形 KV 缓冲（硬上限
   `MAX_DFLASH2_KV_RING_BYTES = 512 MiB`，防止畸形 GGUF `sliding_window` 元数据触发 OOM）。
 - **`draft_session`**：块宽 `B` 由侧车固定，有效上下文长度在 `swa` 上限内分桶（bucketed），
-  一次性并行产出整块候选，按侧车元数据配置的 `TopK` 宽度（典型示例为 `TopK(16)`）在设备端
+  Transformer 一次性并行处理整块；LM head、`selector_hidden` 与 `TopK` 只作用于
+  `pred_positions` 选出的 `P = k` 个预测位置（`P` 由该输入的形状决定，而非数据），
+  按侧车元数据配置的 `TopK` 宽度（典型示例为 `TopK(16)`）在设备端
   筛选后回传小张量到 CPU，配合 mmap 零拷贝的 `SelectorTable` 执行贪婪双线性格点遍历
   （greedy bilinear lattice walk）。
 - **协同 DMTP（`SpeculativeMode::Dmtp`）**：先由 MTP 产出第 1 个草稿 token，随后舍弃

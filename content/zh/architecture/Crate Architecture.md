@@ -138,7 +138,6 @@ CPU 和 Drift 插件也能复用 Executor 来运行由插件认领的子图。�
 | `nxrt-comm` | 分布式通信与 buffer 所有权 |
 | `nxrt-capi` / `python` / `dlpack` | 原生运行时的语言与 tensor 互操作 |
 | `nxrt-protocol-trace` | 协议一致性 trace |
-| `nxrt-cpuinfo` | CPU 能力探测 |
 
 ## 把共享逻辑放在哪里
 
