@@ -154,7 +154,7 @@ ORT CPU EP 或另一个强基线。
 - [`docs/performance/KERNEL_PERF.md`](../../docs/performance/KERNEL_PERF.md)
 - [`docs/performance/CPU_MATMUL_ASSIGNMENT.md`](../../docs/performance/CPU_MATMUL_ASSIGNMENT.md)
 - [`CPU EP vs ORT benchmark`](../../docs/benchmarks/2026-08-15-cpu-ep-vs-ort-attention-moe.md)
-- [`docs/architecture/CROSS_PLATFORM.md`](../../docs/architecture/CROSS_PLATFORM.md)
+- [`docs/architecture/RUNTIME_ARCHITECTURE.md`](../../docs/architecture/RUNTIME_ARCHITECTURE.md)
 
 ## 相关笔记
 

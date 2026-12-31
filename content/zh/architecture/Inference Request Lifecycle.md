@@ -180,5 +180,5 @@ finish reason 可能是 EOS、stop sequence、长度/上下文限制、取消或
 - [`nxrt-engine`](../../crates/nxrt-engine/src/lib.rs)
 - [`nxrt-scheduler`](../../crates/nxrt-scheduler/src/lib.rs)
 - [`nxrt-kv`](../../crates/nxrt-kv/src/lib.rs)
-- [`docs/genai/SCHEDULING.md`](../../docs/genai/SCHEDULING.md)
+- [`docs/architecture/decisions/host.md`](../../docs/architecture/decisions/host.md)
 - [`docs/genai/PIPELINE.md`](../../docs/genai/PIPELINE.md)

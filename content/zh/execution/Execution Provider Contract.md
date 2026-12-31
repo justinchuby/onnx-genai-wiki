@@ -132,7 +132,7 @@ EP 不应决定:
 - [`ExecutionProvider`](../../crates/nxrt-ep-api/src/provider.rs)
 - [`Kernel`](../../crates/nxrt-ep-api/src/kernel.rs)
 - [`EP_CONFORMANCE.md`](../../docs/execution/EP_CONFORMANCE.md)
-- [`NXRT_ABI.md`](../../docs/architecture/NXRT_ABI.md)
+- [`EP_PLUGIN_ABI.md`](../../docs/architecture/EP_PLUGIN_ABI.md)
 
 ## 相关笔记
 

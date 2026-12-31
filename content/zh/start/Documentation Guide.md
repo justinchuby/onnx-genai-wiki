@@ -57,7 +57,7 @@ updated: 2026-12-18
 | 产品架构是什么? | [`docs/architecture/DESIGN.md`](../../docs/architecture/DESIGN.md) |
 | 原生会话、执行器和插件怎样分工？ | [crate 职责边界](../../docs/architecture/CRATE_BOUNDARIES.md) 与 [控制流子图执行](../../docs/architecture/EP_CONTROL_FLOW.md) |
 | 内存现在做了什么? | [`docs/memory/MEMORY_ARCHITECTURE.md`](../../docs/memory/MEMORY_ARCHITECTURE.md) |
-| 提议中的内存模型是什么? | [`docs/memory/MEMORY_MANAGEMENT_MODEL_DESIGN.md`](../../docs/memory/MEMORY_MANAGEMENT_MODEL_DESIGN.md) |
+| 内存管理模型是什么? | [`docs/memory/MEMORY_MANAGEMENT_MODEL_DESIGN.md`](../../docs/memory/MEMORY_MANAGEMENT_MODEL_DESIGN.md) |
 | weight-offload 的北极星目标是什么? | [`docs/memory/WEIGHT_OFFLOAD.md`](../../docs/memory/WEIGHT_OFFLOAD.md) |
 | CUDA 执行进展如何? | [`docs/execution/CUDA_EP_STATUS.md`](../../docs/execution/CUDA_EP_STATUS.md) |
 | 实测数据显示了什么? | [`docs/benchmarks/README.md`](../../docs/benchmarks/README.md) 及某次带日期的运行 |

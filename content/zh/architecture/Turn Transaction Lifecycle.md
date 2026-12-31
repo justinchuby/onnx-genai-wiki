@@ -1,4 +1,6 @@
 ---
+
+> 历史说明：文中的 ORT decoder 参与者已移除。当前组件执行边界见 [Native 执行架构](../../docs/architecture/NATIVE_ONLY.md#workflow-components)。
 title: Turn Transaction Lifecycle
 aliases:
   - Turn Lifecycle
@@ -199,7 +201,7 @@ flowchart TB
 
 - [`engine::turn_lifecycle`](../../crates/nxrt-engine/src/engine/turn_lifecycle/mod.rs)
 - [`NativeDecoderTurnParticipant`](../../crates/nxrt-engine/src/engine/turn_lifecycle/native_participant.rs)
-- [`DecoderTurnParticipant`](../../crates/nxrt-engine/src/engine/turn_lifecycle/ort_participant.rs)
+- [`DecoderTurnParticipant`](https://github.com/justinchuby/nxrt/blob/1a5e254cf2f662f94959ea7f95ef4d1f0e741452/crates/nxrt-engine/src/engine/turn_lifecycle/ort_participant.rs)
 - [`pipeline::turn_transaction`](../../crates/nxrt-engine/src/pipeline/turn_transaction.rs)
 - [`GenerationControl` & `GenerationBoundary`](../../crates/nxrt-engine/src/pipeline/mod.rs)
 

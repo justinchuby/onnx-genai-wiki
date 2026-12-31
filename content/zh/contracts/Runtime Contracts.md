@@ -107,7 +107,7 @@ migration/checkpoint/step 绝不能暴露出旧组件与新组件的混合体。
 
 - [`RULES.md`](../../RULES.md)
 - [`MEMORY_MANAGEMENT_MODEL_DESIGN.md`](../../docs/memory/MEMORY_MANAGEMENT_MODEL_DESIGN.md)
-- [`NXRT_ABI.md`](../../docs/architecture/NXRT_ABI.md)
+- [`EP_PLUGIN_ABI.md`](../../docs/architecture/EP_PLUGIN_ABI.md)
 - [`EP_CONFORMANCE.md`](../../docs/execution/EP_CONFORMANCE.md)
 - [`MODEL_METADATA.md`](../../docs/genai/MODEL_METADATA.md)
 - [TLA+ model index](../../specs/tla/README.md)

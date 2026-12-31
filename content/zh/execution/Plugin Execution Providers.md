@@ -67,7 +67,6 @@ SDK、运行库或现场生成绑定；用 ONNX Runtime 做参考验证时，才
 ## 正式来源
 
 - [`EP_PLUGIN_ABI.md`](../../docs/architecture/EP_PLUGIN_ABI.md)
-- [`EP_PLUGIN_EXPORT_ABI_TRUTH.md`](../../docs/ep-plugin/EP_PLUGIN_EXPORT_ABI_TRUTH.md)
 - [控制流子图如何交给 EP 执行](../../docs/architecture/EP_CONTROL_FLOW.md)
 
 ## 相关笔记
