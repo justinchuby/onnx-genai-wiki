@@ -104,7 +104,7 @@ flowchart TD
 |---|---|
 | nxrt 的推理栈覆盖哪些环节？ | [推理架构概览](../../docs/architecture/DESIGN.md) |
 | 各层现在如何分工？ | [crate 职责边界](../../docs/architecture/CRATE_BOUNDARIES.md) |
-| 怎样用 Rust 搭建自己的推理服务？ | [Rust 服务 API](../../docs/RUST_SERVING.md) |
+| 怎样用 Rust 搭建自己的推理服务？ | [Rust 服务 API](../../docs/server/RUST_SERVING.md) |
 | 内存实际表现如何? | [`docs/memory/MEMORY_ARCHITECTURE.md`](../../docs/memory/MEMORY_ARCHITECTURE.md) |
 | 内存契约是什么? | [`docs/memory/MEMORY_MANAGEMENT_MODEL_DESIGN.md`](../../docs/memory/MEMORY_MANAGEMENT_MODEL_DESIGN.md) |
 | 怎样理解原生 CUDA 的执行路径？ | [[execution/CUDA Execution Provider]] |

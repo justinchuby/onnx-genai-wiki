@@ -134,7 +134,7 @@ CPU EP 按算子语义与输入形态分别提供四条零拷贝 / 内存受控�
 > [!warning] 派生权重必须记账且可拒绝
 > 任何将压缩权重展开为 f32 或重排为原生打包布局的缓存，都不是“免费缓存”。
 > 参见 [[memory/Memory Management for Beginners]] 与 [[execution/CPU Execution Provider]]：
-> `planned_nbits_retained_bytes` 仅用于规划估算；真实分配必须经由 `MemoryGovernor`
+> `planned_nbits_retained_bytes` 仅用于规划估算；真实分配必须经由 `MemoryAuthority`
 > 获批，并支持在空闲时回收（trim）与拒绝后回退。
 
 ## 形式化来源

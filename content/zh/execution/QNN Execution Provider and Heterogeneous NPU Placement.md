@@ -70,7 +70,7 @@ flowchart TB
 |---|---|---|
 | 可选标准 QDQ 降级 | `nxrt-optimizer::qdq_lowering` | 按需将均匀块量化权重（`q4_0`/`q8_0`）无损重排为标准 ONNX opset 21 `DequantizeLinear(block_size=32) -> MatMul`（可选附加激活全 QDQ，会引入量化舍入误差） |
 | 显式成本模型 | `nxrt-cost-model` | 用 `structure / rate` 公式给出成本或带宽下界，缺少关键速率时返回 `Option<Cost>::None` |
-| 按需异构放置规划 | `nxrt-session::placement` | 基于节点级 `supports_op`、硬件画像、可选 `MemoryGovernor` 预算与调用方约束，先做节点级溢出再复用 `hetero` 生成凸分区 |
+| 按需异构放置规划 | `nxrt-session::placement` | 基于节点级 `supports_op`、硬件画像、可选 `MemoryAuthority` 预算与调用方约束，先做节点级溢出再复用 `hetero` 生成凸分区 |
 | 跨会话权重与插件上下文缓存 | `nxrt-ep-api::shared_weights`、`nxrt-session::epcontext_cache` | 按 SHA-256 `WeightId` 内容寻址管理跨会话共享工件；为符合条件的主 `PluginExecutionProvider` 提供组级 `EPContext` 磁盘缓存 |
 | 原生 QAIRT/QNN EP | `nxrt-ep-qnn`、`nxrt-qnn-sys` | 纯 Rust 零 SDK 编译依赖动态加载 `QnnHtp`/`QnnGpu`/`QnnSystem`，在自身编译 pass 中完成子图发现、QDQ 融合、暂存缓冲注册与二进制上下文序列化 |
 | 静态 KV 双图解码 | `nxrt-engine::native_decode::static_kv_dual` | 在调用方提供的单个 provider 上特化出共享固定 KV 状态的 `AR-N` prefill 与 `AR-1` decode 会话（不驱动 `PlacementPlanner`） |
@@ -133,7 +133,7 @@ Windows ARM64 上可显式调用 `QnnSharedContext::from_mapped_binary_file(runt
 `crates/nxrt-session/src/placement.rs` 是一个**按需接入**的通用异构放置规划器，聚合四个输入源为每个节点决定归属 EP（基于节点级 `supports_op` 资格判定），然后复用 `crate::hetero::plan_assigned` 生成凸分区与去重后的跨设备传输计划:
 
 1. **硬件能力画像（`EpHardwareProfile`）**:静态/动态形状支持（`DynamicShapeSupport`）、量化格式偏好（`QuantizationFormat`）、内存拓扑（`MemoryTopology::UnifiedHost` vs `DiscreteDevice`）与设备容量上限。
-2. **可选内存预算与节点级溢出（`MemoryGovernor`）**:调用方可通过 `EpCandidate::with_memory_governor` 主动采样 `Tier::Host` 或 `Tier::Device` 可用字节（默认 `SessionBuilder` 不会自动挂接 governor），与 `remaining_device_bytes`、`hardware_profile.memory_capacity_bytes`、`PlacementControl::max_device_bytes` 取最小值；超出预算时在**分区之前**按价值密度将较低收益的节点溢出（spill）到合法回退 EP，并记录可诊断原因。
+2. **可选内存预算与节点级溢出（`MemoryAuthority`）**:调用方可通过 `EpCandidate::with_memory_governor` 主动采样 `Tier::Host` 或 `Tier::Device` 可用字节（默认 `SessionBuilder` 不会自动挂接 governor），与 `remaining_device_bytes`、`hardware_profile.memory_capacity_bytes`、`PlacementControl::max_device_bytes` 取最小值；超出预算时在**分区之前**按价值密度将较低收益的节点溢出（spill）到合法回退 EP，并记录可诊断原因。
 3. **权重驻留抵扣（`SharedWeightGroup`）**:规划器仅对已在目标 EP 的 `EpArtifactNamespace` 下登记了共享工件或显式 owned weight 列表的 `WeightId` 给予零增量字节抵扣。需要注意 `QnnExecutionProvider` 目前挂载 `SharedWeightGroup` 时传入的是空 owned-weight 列表，因此单纯加入同一个组并不会自动让 QNN 节点在规划器里计为 0 增量字节。
 4. **调用方动态控制（`PlacementControl`）**:通过结构选择器 `RegionSelector`（不按模型名或厂商字符串硬编码）表达硬约束（`pin_region`、`exclude_ep`、`require_exclusive`）、软偏好（`latency_vs_memory_bias`）与阶段差异（Prefill vs Decode 成本不对称）；`kv_placement` 在评分阶段通过调整 `HostDynamic`/`DeviceStatic` 偏置影响 `Attention` 节点的归属分配（同时记录于规划结果元数据中），但其本身不负责搬迁 KV 缓冲。
 

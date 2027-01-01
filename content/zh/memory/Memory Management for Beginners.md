@@ -18,7 +18,7 @@ updated: 2026-08-19
 # Memory Management for Beginners
 
 > [!summary] 一句话结论
-> `Allocator` 解决“怎么得到普通内存”，`VirtualBacking` 解决“什么时候给地址安装真实内存”，`SharedMapping` 解决“多个地址如何共享物理内存”；Governor 记账，Holder 选择淘汰对象，EP 保证设备操作顺序正确，ProcessMemoryManager 将这些角色安全地连接起来。
+> `Allocator` 解决“怎么得到普通内存”，`VirtualBacking` 解决“什么时候给地址安装真实内存”，`SharedMapping` 解决“多个地址如何共享物理内存”；Governor 记账，Holder 选择淘汰对象，EP 保证设备操作顺序正确，AllocationRegistry 将这些角色安全地连接起来。
 
 ## 为什么需要多个角色
 
@@ -37,7 +37,7 @@ updated: 2026-08-19
 
 | 角色 | 负责 | 不负责 |
 |---|---|---|
-| `ProcessMemoryManager` | 注册、选择机制、authority、provider/context 生命周期 | 决定淘汰哪个权重或 KV page |
+| `AllocationRegistry` | 注册、选择机制、authority、provider/context 生命周期 | 决定淘汰哪个权重或 KV page |
 | Governor / Authority | 容量审批、reservation、lease、pressure ticket | 直接删除 holder 的数据 |
 | Holder / Policy | 理解数据含义并选择安全 victim | 无预算占用容量 |
 | Execution Provider（EP） | device context、stream、copy、kernel、fence、释放顺序 | 全局容量政策 |
@@ -47,7 +47,7 @@ updated: 2026-08-19
 
 ```mermaid
 flowchart TD
-    PMM[ProcessMemoryManager<br/>注册、选择、pin 生命周期]
+    PMM[AllocationRegistry<br/>注册、选择、pin 生命周期]
     GOV[Governor / Authority<br/>审批与记账]
     HOLDER[Holder / Policy<br/>选择 victim]
     EP[Execution Provider<br/>context / stream / copy / fence]
@@ -437,7 +437,7 @@ sequenceDiagram
 ## 推荐的目标结构
 
 ```text
-ProcessMemoryManager
+AllocationRegistry
 ├── device / allocator registry
 ├── authority / Governor
 ├── provider/context pinning
@@ -470,7 +470,7 @@ nxrt-memory-api
         ├── memory-governor
         ├── ep-api
         ├── ep-cpu / ep-cuda
-        └── session / ProcessMemoryManager
+        └── session / AllocationRegistry
 ```
 
 `memory-api` 只定义共同契约，不拥有 policy 或具体实现。
@@ -482,7 +482,7 @@ nxrt-memory-api
 3. **建立 provider/context pinning**：allocation 存活时 context 不会先销毁。
 4. **实现 deferred-free queue**：设备工作完成后才真正释放。
 5. **引入 owning allocation**：`Drop` 排队，`DeviceBuffer` 逐步成为 borrowed view。
-6. **引入 ProcessMemoryManager / MemoryBinding**：统一选择和 authority。
+6. **引入 AllocationRegistry / MemoryBinding**：统一选择和 authority。
 7. **最后稳定插件 C ABI**：版本化 C vtable，Rust trait 仅用于进程内部。
 
 每个阶段应是可独立验证、可独立回滚的 PR。不要把整套迁移压进

@@ -124,6 +124,6 @@ OpenAI 兼容请求把历史 `assistant.tool_calls[].function.arguments` 作为 
 ## 形式化来源
 
 - [元数据扩展注册表](../../docs/genai/METADATA_EXTENSION_REGISTRY.md) — 协议名和版本
-- [版本化工具调用协议](../../docs/genai/INFERENCE_METADATA_DECISIONS.md#151-versioned-tool-call-protocol) — 模型如何声明协议以及运行时如何使用它
-- [Rust 服务 API](../../docs/RUST_SERVING.md) — 请求准备、引擎执行与传输层的分工
+- [版本化工具调用协议](../../specs/INFERENCE_METADATA_V2.md#151-versioned-tool-call-protocol) — 模型如何声明协议以及运行时如何使用它
+- [Rust 服务 API](../../docs/server/RUST_SERVING.md) — 请求准备、引擎执行与传输层的分工
 - 相关笔记：[[prompting/Chat Templates]] · [[architecture/Constrained Decoding and Sampling]] · [[architecture/GGUF and Mobius Graph Construction]] · [[architecture/Turn Transaction Lifecycle]]

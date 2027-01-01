@@ -69,7 +69,7 @@ ONNX 算子的运行时也可以展开其中的函数体。另一个域 `ai.ggml
 同样数量的 K/V 元素用 FP16 保存时，数据本身只占 FP32 的一半字节；这不等于整个
 进程的内存减半，也不代表模型推理更快。这组默认值不改已有 ONNX 图声明的端口类型。
 另有显式启用的窗口化图像路径，要求图中的 K/V 使用 FP32 追加存储。参见
-[GGUF 导入与资源设置](../../docs/BARE_GGUF_IMPORT.md#resources)。
+[GGUF 导入与资源设置](../../docs/genai/BARE_GGUF_IMPORT.md#resources)。
 
 ## 直接加载与导出如何选择
 
@@ -84,7 +84,7 @@ ONNX 算子的运行时也可以展开其中的函数体。另一个域 `ai.ggml
 
 - [CLI 与模型加载用法](../../crates/nxrt-cli/README.md)
 - [Mobius 支持的模型结构与验证记录](../../docs/genai/MOBIUS_ARCHITECTURE_COVERAGE.md)
-- [原生 CPU 的 GGUF 加载和伴随模型示例](../../docs/BARE_GGUF_IMPORT.md)
+- [原生 CPU 的 GGUF 加载和伴随模型示例](../../docs/genai/BARE_GGUF_IMPORT.md)
 - [打包函数与 `ai.ggml` 算子契约](../../docs/architecture/AI_GGML_OPSET.md)
 - [[architecture/Quantization and Packed Formats]]
 - [[metadata/Model Packages and Variants]]

@@ -67,7 +67,6 @@ flowchart TB
 | `nxrt-server` | 提供 HTTP 路由、鉴权、响应格式和 SSE/WebSocket 传输 |
 | `nxrt-serving` | 管理模型目录、加载与驱逐、worker、准入、会话租约和请求准备；可独立于 HTTP 使用 |
 | `nxrt-python` | Python 接口，生成入口为 `nxrt.genai` |
-| `nxrt-genai-capi` | 面向 C 的 GenAI API |
 | `nxrt-router` | 路由/模型选择支持 |
 
 ### 生成策略与状态
@@ -85,7 +84,7 @@ flowchart TB
 
 例如，HTTP 层接收一张图片，服务运行时把请求交给指定模型的 worker。共享预处理按模型
 契约准备输入，引擎再按工作流调用视觉组件和解码器。Rust 应用可以复用同一套服务运行时，
-自己决定如何接收请求、返回结果。参见 [Rust 服务 API](../../docs/RUST_SERVING.md)。
+自己决定如何接收请求、返回结果。参见 [Rust 服务 API](../../docs/server/RUST_SERVING.md)。
 
 ## 原生运行时层
 

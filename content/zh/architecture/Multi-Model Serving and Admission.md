@@ -25,7 +25,7 @@ updated: 2026-12-18
 内置 HTTP 服务和自定义 Rust 服务可以使用同一个 `nxrt-serving` 运行时。
 它管理模型目录、加载、驱逐、worker 和会话租约；`nxrt-server` 处理 HTTP 协议、鉴权和
 流式响应。单轮推理由 `nxrt-engine` 执行。接入自己的服务时，见
-[Rust 服务 API](../../docs/RUST_SERVING.md)。
+[Rust 服务 API](../../docs/server/RUST_SERVING.md)。
 
 ## 一、声明与发现模型
 
@@ -93,7 +93,7 @@ flowchart TD
 `/health` 的 `ready` 和 `/v1/status` 的 `healthy` 都取自服务运行时的默认模型就绪状态。
 例如，配置好的懒加载默认模型可以按需接单，而没有默认模型的空目录尚未就绪。
 HTTP 检查成功不等于模型已就绪；状态含义见
-[运行时健康与遥测](../../docs/RUST_SERVING.md#runtime-health-and-release-telemetry)。
+[运行时健康与遥测](../../docs/server/RUST_SERVING.md#runtime-health-and-release-telemetry)。
 
 - **`GET /v1/models`**（默认注册）：输出当前可见目录（被 preset 去重的缓存 ID 不会重复列出），展示生命周期状态（含下载中/未完成传输）、`executable`、缓存归属与 `source` 线缆标签（非缓存基模型统一标记为 `"models_dir"`，并不特指来自 `--models-dir`）。输入模态（`architecture.input_modalities`）与 `context_length` 仅在模型已加载且具备对应元数据时出现；启用 `--speculative-aliases` 时为已加载模型追加 `model@<alias>` 条目（详见 [[performance/Speculative Decoding and MTP]]）。
 - **兼容模型管理端点**（路由器检查 `enable_admin_endpoints || enable_model_management_endpoints`；CLI 侧传入 `--model-cache-dir` 时会自动打开 `enable_model_management_endpoints`）：`POST /models/load`、`POST /models/unload` 与 `POST /v1/speculative`。相邻的 `/models` 下载与删除变更端点则独立注册，并在 handler 内以是否配置 model manager（托管缓存）为门控。
@@ -108,8 +108,8 @@ HTTP 检查成功不等于模型已就绪；状态含义见
 
 ## 正式来源
 
-- [Rust 服务 API](../../docs/RUST_SERVING.md)
-- [并行服务](../../docs/PARALLEL_SERVING.md)
+- [Rust 服务 API](../../docs/server/RUST_SERVING.md)
+- [并行服务](../../docs/server/PARALLEL_SERVING.md)
 - [会话并发与租约](../../docs/architecture/SESSION_CONCURRENCY.md)
 
 ## 相关笔记

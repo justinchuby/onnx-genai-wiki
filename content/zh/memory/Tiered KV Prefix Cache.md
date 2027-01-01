@@ -41,7 +41,7 @@ Native 解码器使用磁盘缓存时，在加载阶段计算一次完整内容�
 例如，只替换 `embedding.bin` 中一行权重，主图文件和形状都没变，新模型也不能复用
 旧的 6 行前缀。重新加载旧权重后，只要块还未被淘汰，就可以再次命中。升级后旧命名空间
 中的块会自然失效。只开 RAM 缓存且关闭会话文件时，无需为前缀复用扫描权重。
-磁盘缓存和导出会话各自独立授权。参见[配置与复现实验](../../docs/NATIVE_SESSION_STATE.md#reusing-blocks-across-model-loads)。
+磁盘缓存和导出会话各自独立授权。参见[配置与复现实验](../../docs/state/NATIVE_SESSION_STATE.md#reusing-blocks-across-model-loads)。
 
 ## 二、为什么采用“固定宽度 + 链式 SHA-256”分块
 
@@ -76,7 +76,7 @@ Native 解码器使用磁盘缓存时，在加载阶段计算一次完整内容�
    例如 13 个 token 的请求有 3、6、9、12 四个检查点。即使文件校验通过，12 和 9
    也可能把递归状态放错了位置。若拒绝后原状态完好，释放当前 pin，再尝试 6。恢复成功
    就停止，不读取 3。此时 SSD 命中 3 次，累计恢复 6 行。只有本轮成功提交，其他会话
-   才能看到本轮生成的新检查点。参见 [Rust 示例](../../docs/NATIVE_SESSION_STATE.md#when-a-stored-block-cannot-be-restored)。
+   才能看到本轮生成的新检查点。参见 [Rust 示例](../../docs/state/NATIVE_SESSION_STATE.md#when-a-stored-block-cannot-be-restored)。
 
 ## 三、两层读写路径与异步后台落盘
 

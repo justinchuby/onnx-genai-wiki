@@ -11,7 +11,7 @@ tags:
 status: maintained
 lang: zh-CN
 created: 2026-08-18
-updated: 2026-08-19
+updated: 2026-12-31
 ---
 
 # Formal Verification with TLA+
@@ -34,7 +34,11 @@ updated: 2026-08-19
 | `KvAdmission.tla` | KV 准入是否在尊重容量的同时,保留一个仍可推进的状态? |
 | `BufferOwnership.tla` | reader 能否安全地别名,同时 writer 保持独占且 lease 始终以 registry 为根? |
 | `CoResidency.tla` | 模型/KV 常驻能否避免在需要某模型的请求退出之前就将其驱逐? |
-| `NodeFailure.tla` | 失败的节点是否会停止,同时仅存活者的工作被排空,且每个操作都归于稳定? |
+| `StateTransaction.tla` | 并发写入、分支、回滚及临时输出能否保持一致？ |
+| `ResourceAdmission.tla` | 两个请求分别取得不同设备的额度后，是否还有完成路径？ |
+| `HeterogeneousDispatch.tla` | 每项贡献是否只分配给有足够容量、实现和副本的设备，并且只合并一次？ |
+| `PlacementMigration.tla` | 预测加载被取消时，已经加入的请求和旧副本读取者是否安全？ |
+| `DistributedEpoch.tla` | 故障切换后，旧结果是否会被拒绝，旧缓冲区是否等到完成或隔离后才释放？ |
 | `CollectiveOrdering.tla` | 各参与者观察到的 collective 操作顺序是否相容? |
 
 这些模型把真实对象缩减为某一个契约所需的状态。一个 KV page 可能变成一个标识符加
@@ -61,7 +65,7 @@ cancelled work does not retain an allocation
 ## 为什么反向模型也是测试的一部分
 
 该套件包含刻意做错的配置,例如 `KvAdmissionUnguarded.cfg` 和
-`CoResidencyUnguarded.cfg`。
+`CoResidencyUnguarded.cfg`。其他负向检查在临时副本中精确修改一条规则，要求 TLC 报告预期的违例。详见[验证范围和运行方式](../../specs/tla/README.md)。
 
 预期这项检查会找到一个反例:
 
@@ -85,7 +89,7 @@ TLC 探索的是 `.tla` 规范。它无法证明生产代码:
 - 记录了每一个相关事件;
 - 保持了模型的原子边界。
 
-refinement 桥接是一条带版本的 `ProtocolTraceEvent` 流。运行时事件包含
+当前只有压力、缓冲区所有权和集合通信顺序有独立回放映射。它们通过带版本的 `ProtocolTraceEvent` 流连接规约和实现。运行时事件包含
 contract/topology 修订号,以及足够的 identity/state 数据,供一个独立的 replay
 检查器把一次执行与模型层面的协议进行比对。
 
@@ -117,7 +121,7 @@ flowchart LR
 6. 实现层面的证据如何抵达 replay 检查器?
 
 每个模型也都有明确的非目标(non-goals)。例如,一个准入模型可以证明容量与推进
-性,却不证明 scheduler 优先级公平性。`NodeFailure.tla` 并不会自动证明故障检测的
+性,却不证明 scheduler 优先级公平性。`DistributedEpoch.tla` 不保证故障检测的
 延迟。
 
 > [!warning] 不要悄悄扩大结论

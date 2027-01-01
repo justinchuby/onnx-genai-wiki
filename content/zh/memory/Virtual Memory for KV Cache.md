@@ -388,7 +388,7 @@ stateDiagram-v2
 - **token-major 布局** —— 只做过测量,未实现。
 - **kernel 可见的 block table / paged attention** —— 评估过,未采用。
 
-另外,issue #1186 的七阶段内存架构重构(`ProcessMemoryManager`、`MemoryBinding`、
+另外,issue #1186 的七阶段内存架构重构(`AllocationRegistry`、`MemoryBinding`、
 stream-ordered 延迟释放等)目前仍在**未合并的分支**上,不属于 `main` 的行为。
 
 ## 相关笔记

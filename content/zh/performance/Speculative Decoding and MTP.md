@@ -177,8 +177,8 @@ GGUF MTP 将配套侧车加载到与主干相同的执行设备。它在主干�
 ## 正式来源
 
 - [模型包的推测解码配置](../../docs/genai/AUTHORING_GUIDE.md#5-speculative-decoding)
-- [裸 GGUF 的直接加载与 MTP 示例](../../docs/BARE_GGUF_IMPORT.md)
-- [原生会话的状态管理](../../docs/NATIVE_SESSION_STATE.md)
+- [裸 GGUF 的直接加载与 MTP 示例](../../docs/genai/BARE_GGUF_IMPORT.md)
+- [原生会话的状态管理](../../docs/state/NATIVE_SESSION_STATE.md)
 
 ## 相关笔记
 

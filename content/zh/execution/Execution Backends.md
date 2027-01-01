@@ -99,7 +99,7 @@ FP16 张量，只接手它能完整编译的分区；调用方通过 Host 张量
 从这里开始:
 
 - [`docs/benchmarks/README.md`](../../docs/benchmarks/README.md)
-- [原生 CUDA 与 ORT CUDA 的构建选择](../../docs/build-features.md)
+- [原生 CUDA 与 ORT CUDA 的构建选择](../../docs/architecture/build-features.md)
 - [`docs/execution/CUDA_EP_STATUS.md`](../../docs/execution/CUDA_EP_STATUS.md)
 - [`docs/execution/EP_CONFORMANCE.md`](../../docs/execution/EP_CONFORMANCE.md)
 
